@@ -18,6 +18,8 @@ secrets:
   apiflash:
     host: ref+sops://secrets.yaml#/apiflash/host
     key: ref+sops://secrets.yaml#/apiflash/key
+  bgg:
+    token: ref+sops://secrets.yaml#/bgg/token
   minio:
     host: ref+sops://secrets.yaml#/minio/host
     key: ref+sops://secrets.yaml#/minio/key
@@ -65,6 +67,8 @@ ingress:
         - path: /rest/scrapes
           pathType: ImplementationSpecific
         - path: /rest/scrapeurls
+          pathType: ImplementationSpecific
+        - path: /rest/trades
           pathType: ImplementationSpecific
 
 resources: {}

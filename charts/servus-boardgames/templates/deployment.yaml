@@ -63,6 +63,11 @@ spec:
           env:
             - name: GIN_MODE
               value: {{ .Values.env.GIN_MODE }}
+            - name: BGG_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: boardgames-secrets
+                  key: bgg_token
       {{- with .Values.volumes }}
       volumes:
         {{- toYaml . | nindent 8 }}

@@ -13,6 +13,11 @@ podSecurityContext: {}
 
 env:
   GIN_MODE: release
+
+secrets:
+  bgg:
+    token: ref+sops://secrets.yaml#/bgg/token
+
 securityContext: {}
 
 service:

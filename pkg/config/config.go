@@ -44,6 +44,7 @@ type Config struct {
 	Deco             DecoConfig             `config:"deco"`
 	Minio            MinioConfig            `config:"minio"`
 	ApiFlash         ApiFlashConfig         `config:"apiflash"`
+	BggToken         string                 `config:"bgg_token"`
 	ServusHost       string                 `config:"servus_host"`
 	ServusUser       string                 `config:"servus_user"`
 	ServusPass       string                 `config:"servus_pass"`

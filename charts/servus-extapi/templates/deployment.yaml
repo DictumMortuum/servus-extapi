@@ -88,6 +88,11 @@ spec:
                 secretKeyRef:
                   name: extapi-secrets
                   key: apiflash_key
+            - name: BGG_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: extapi-secrets
+                  key: bgg_token
       {{- with .Values.volumes }}
       volumes:
         {{- toYaml . | nindent 8 }}

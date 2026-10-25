@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strconv"
 	"time"
 
 	"github.com/DictumMortuum/servus/pkg/models"
@@ -121,6 +122,102 @@ func (obj Boardgame) Update(db *gorm.DB, id int64, body []byte) (any, error) {
 // 	return payload, nil
 // }
 
+func boardgameIDFromPayload(payload map[string]any) int64 {
+	if val, ok := payload["objectid"]; ok {
+		switch v := val.(type) {
+		case float64:
+			return int64(v)
+		case int64:
+			return v
+		case int:
+			return int64(v)
+		case string:
+			n, _ := strconv.ParseInt(v, 10, 64)
+			return n
+		}
+	}
+	return 0
+}
+
+func (Boardgame) UpsertBGGData(db *gorm.DB, id int64, body []byte) (any, error) {
+	var fresh map[string]any
+	err := json.Unmarshal(body, &fresh)
+	if err != nil {
+		return nil, err
+	}
+
+	if id == 0 {
+		id = boardgameIDFromPayload(fresh)
+	}
+	if id == 0 {
+		return nil, fmt.Errorf("missing boardgame id")
+	}
+
+	existing, err := Boardgame{}.LoadBGGData(db, id)
+	if err != nil {
+		return nil, err
+	}
+
+	payload := mergeBGGPayload(existing, fresh)
+	payload["objectid"] = float64(id)
+
+	body, err = json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+
+	d := denormFromBGGPayload(payload)
+
+	rs := db.Exec(`
+		insert into tboardgames (
+			id,
+			bgg_data,
+			name,
+			rank,
+			year,
+			min_players,
+			max_players,
+			square200,
+			thumb,
+			preview,
+			cooperative,
+			solitaire,
+			updated_at
+		) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+		on duplicate key update
+			bgg_data = values(bgg_data),
+			name = values(name),
+			rank = values(rank),
+			year = values(year),
+			min_players = values(min_players),
+			max_players = values(max_players),
+			square200 = values(square200),
+			thumb = values(thumb),
+			preview = values(preview),
+			cooperative = values(cooperative),
+			solitaire = values(solitaire),
+			updated_at = NOW()
+	`,
+		id,
+		string(body),
+		d.Name,
+		d.Rank,
+		d.Year,
+		d.MinPlayers,
+		d.MaxPlayers,
+		d.Square200,
+		d.Thumb,
+		d.Preview,
+		d.Cooperative,
+		d.Solitaire,
+	)
+	if rs.Error != nil {
+		return nil, rs.Error
+	}
+
+	return payload, nil
+}
+
 func (Boardgame) Create(db *gorm.DB, body []byte) (any, error) {
 	var payload map[string]any
 	err := json.Unmarshal(body, &payload)
@@ -128,32 +225,26 @@ func (Boardgame) Create(db *gorm.DB, body []byte) (any, error) {
 		return nil, err
 	}
 
-	var id int64
-	if val, ok := payload["objectid"]; ok {
-		id = int64(val.(float64))
+	return Boardgame{}.UpsertBGGData(db, boardgameIDFromPayload(payload), body)
+}
+
+func (Boardgame) LoadBGGData(db *gorm.DB, id int64) (map[string]any, error) {
+	var raw *string
+	rs := db.Raw("select bgg_data from tboardgames where id = ?", id).Scan(&raw)
+	if rs.Error != nil {
+		return nil, rs.Error
+	}
+	if raw == nil || *raw == "" {
+		return nil, nil
 	}
 
-	rs := db.Exec("insert into tboardgames (id, bgg_data) values (?, ?) on duplicate key update bgg_data = ?", id, string(body), string(body))
-	if rs.Error != nil {
+	var data map[string]any
+	err := json.Unmarshal([]byte(*raw), &data)
+	if err != nil {
 		return nil, err
 	}
 
-	rs = db.Exec(`
-		update tboardgames set
-			rank = CONVERT(REPLACE(json_extract(bgg_data, '$.rankinfo[0].rank'), '"', ''), INT),
-			year = CONVERT(REPLACE(json_extract(bgg_data, '$.yearpublished'), '"', ''), INT),
-			min_players = CONVERT(REPLACE(json_extract(bgg_data, '$.minplayers'), '"', ''), INT),
-			max_players = CONVERT(REPLACE(json_extract(bgg_data, '$.maxplayers'), '"', ''), INT),
-			square200 = REPLACE(json_extract(bgg_data, '$.images.square200'), '"', ''),
-			name = REPLACE(json_extract(bgg_data, '$.name'), '"', ''),
-			updated_at = NOW()
-		where id = ?
-	`, id)
-	if rs.Error != nil {
-		return nil, err
-	}
-
-	return payload, nil
+	return data, nil
 }
 
 func (obj Boardgame) Delete(db *gorm.DB, id int64) (any, error) {

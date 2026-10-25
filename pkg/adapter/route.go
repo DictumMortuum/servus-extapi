@@ -133,6 +133,10 @@ func GetOne(req *model.Map, res *model.Map) error {
 		return err
 	}
 
+	if err := refreshBoardgameBGGIfNeeded(DB, m, id); err != nil {
+		return err
+	}
+
 	data, err := m.Get(DB, id)
 	if err != nil {
 		return err

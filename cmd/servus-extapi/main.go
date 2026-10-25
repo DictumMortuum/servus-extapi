@@ -51,6 +51,7 @@ func main() {
 	adapter.RaRoute(g, "eurovisionvotes", model.EurovisionVote{})
 	adapter.RaRoute(g, "finderusers", model.FinderUser{})
 	adapter.RaRoute(g, "wishlist", model.Wishlist{})
+	adapter.RaRoute(g, "trades", model.Trade{})
 	adapter.RaRoute(g, "devices", model.Device{})
 	adapter.RaRoute(g, "configurations", model.Configuration{})
 	adapter.RaRoute(g, "playlists", model.Playlist{})
