@@ -1,0 +1,3 @@
+ALTER TABLE tadmins
+  ADD COLUMN groups JSON NOT NULL DEFAULT (JSON_ARRAY())
+  AFTER active;

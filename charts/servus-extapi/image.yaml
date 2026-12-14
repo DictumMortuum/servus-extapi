@@ -1,6 +1,6 @@
 image:
   pullPolicy: IfNotPresent
-  tag: docker.dictummortuum.com/github.com/dictummortuum/servus-extapi/cmd/servus-extapi@sha256:7c4ea19e081b9427bfa5d90e8c334ec69b4e29b593cd26a8c1d4cbe832450144
+  tag: docker.dictummortuum.com/github.com/dictummortuum/servus-extapi/cmd/servus-extapi@sha256:b777272276d4f42b4149073ce9e5156d0d8e1c8c0e7f66069e6330619e36c4ae
 imagePullSecrets: []
 
 ---

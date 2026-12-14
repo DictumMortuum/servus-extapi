@@ -3,6 +3,7 @@ package model
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -10,9 +11,10 @@ import (
 
 type EurovisionParticipation struct {
 	Id          int64     `gorm:"primaryKey" json:"id,omitempty"`
-	Email       string    `json:"email"`
+	Email       string    `json:"email" gorm:"uniqueIndex:uk_eurovision_participation_email_category_year"`
 	BoardgameId int64     `json:"boardgame_id"`
-	Category    string    `json:"category"`
+	Category    string    `json:"category" gorm:"uniqueIndex:uk_eurovision_participation_email_category_year"`
+	Year        int       `json:"year" gorm:"uniqueIndex:uk_eurovision_participation_email_category_year;not null;default:2026"`
 	Boardgame   Boardgame `json:"boardgame"`
 }
 
@@ -49,7 +51,7 @@ func (obj EurovisionParticipation) Update(db *gorm.DB, id int64, body []byte) (a
 
 	rs := db.Model(&model).Updates(payload)
 	if rs.Error != nil {
-		return nil, err
+		return nil, rs.Error
 	}
 
 	return obj.Get(db, id)
@@ -62,14 +64,45 @@ func (EurovisionParticipation) Create(db *gorm.DB, body []byte) (any, error) {
 		return nil, err
 	}
 
+	applyEurovisionYearDefault(&payload.Year)
+
 	rs := db.Clauses(clause.OnConflict{
-		UpdateAll: true,
+		Columns: []clause.Column{{Name: "email"}, {Name: "category"}, {Name: "year"}},
+		DoUpdates: clause.AssignmentColumns([]string{
+			"boardgame_id",
+		}),
 	}).Create(&payload)
 	if rs.Error != nil {
+		return nil, rs.Error
+	}
+
+	reload := func() (EurovisionParticipation, error) {
+		var saved EurovisionParticipation
+		err := db.Where("email = ? AND category = ? AND year = ?", payload.Email, payload.Category, payload.Year).
+			Preload("Boardgame").First(&saved).Error
+		return saved, err
+	}
+
+	saved, err := reload()
+	if err == nil {
+		return saved, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
 
-	return payload, nil
+	// Legacy UNIQUE (email, category) without year: ON DUPLICATE KEY updates the old-year row,
+	// so the row for payload.Year never exists and reload fails with record not found.
+	var legacy EurovisionParticipation
+	if legacyErr := db.Where("email = ? AND category = ?", payload.Email, payload.Category).
+		First(&legacy).Error; legacyErr == nil && legacy.Year != payload.Year {
+		return nil, fmt.Errorf(
+			"nomination for category %q already exists for year %d; cannot add year %d until legacy UNIQUE(email, category) is dropped (use unique on email, category, year)",
+			payload.Category, legacy.Year, payload.Year,
+		)
+	}
+
+	return nil, fmt.Errorf("nomination not found after save")
 }
 
 func (obj EurovisionParticipation) Delete(db *gorm.DB, id int64) (any, error) {
@@ -97,8 +130,13 @@ func GetEurovisionParticipationsByUserId(req *Map, res *Map) error {
 		return err
 	}
 
+	year, err := parseEurovisionYear(req)
+	if err != nil {
+		return err
+	}
+
 	var data EurovisionParticipation
-	rs := DB.Preload("Boardgame").First(&data, "user_id = ? ", id)
+	rs := DB.Preload("Boardgame").Where("email = ? AND year = ?", id, year).First(&data)
 	if errors.Is(rs.Error, gorm.ErrRecordNotFound) {
 		res.Set("data", EurovisionParticipation{})
 		return nil

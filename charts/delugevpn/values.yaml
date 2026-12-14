@@ -1,9 +1,11 @@
 replicaCount: 1
 
+persistence:
+  size: 110Gi
 image:
   repository: binhex/arch-delugevpn
   pullPolicy: IfNotPresent
-  tag: "2.1.1-8-03"
+  tag: "2.2.0-9-01"
 
 imagePullSecrets: []
 nameOverride: ""
@@ -21,9 +23,6 @@ podSecurityContext: {}
 
 securityContext:
   privileged: true
-  sysctls:
-    - name: net.ipv4.conf.all.src_valid_mark
-      value: "1"
   # capabilities:
   #   add:
   #     - NET_ADMIN
@@ -37,6 +36,10 @@ env:
   LAN_NETWORK: 10.96.0.0/12,192.168.1.0/24,10.244.0.0/16
   VPN_INPUT_PORTS: 1234
   VPN_OUTPUT_PORTS: 5678
+  NAME_SERVERS: "84.200.69.80,37.235.1.174,1.1.1.1,37.235.1.177,84.200.70.40,1.0.0.1"
+
+# PIA STRICT_PORT_FORWARD matches serverlist region ".dns" (e.g. netherlands.pvt.site), not legacy
+# nl-amsterdam.privacy.network. Set /config/wireguard/wg0.conf: Endpoint = netherlands.pvt.site:1337
 
 service:
   type: ClusterIP

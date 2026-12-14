@@ -44,7 +44,6 @@ spec:
             - name: http
               containerPort: {{ .Values.service.port }}
               protocol: TCP
-            - containerPort: 8112
             - containerPort: 8118
             - containerPort: 58846
             - containerPort: 58946
@@ -100,7 +99,7 @@ spec:
             - name: "SOCKS_PASS"
               value: "socks"
             - name: "NAME_SERVERS"
-              value: "84.200.69.80,37.235.1.174,1.1.1.1,37.235.1.177,84.200.70.40,1.0.0.1"
+              value: "{{ .Values.env.NAME_SERVERS }}"
             - name: "DEBUG"
               value: "true"
             - name: "USERSPACE_WIREGUARD"

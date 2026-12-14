@@ -62,6 +62,7 @@ type thingStats struct {
 
 type thingRatings struct {
 	Average       thingValue `xml:"average"`
+	BayesAverage  thingValue `xml:"bayesaverage"`
 	AverageWeight thingValue `xml:"averageweight"`
 	Ranks         thingRanks `xml:"ranks"`
 }
@@ -174,7 +175,9 @@ func thingItemToBGGData(item thingItem, id int64) (map[string]any, error) {
 		"preview": item.Image,
 		"links": links,
 		"stats": map[string]string{
-			"average": item.Statistics.Ratings.Average.Value,
+			"average":      item.Statistics.Ratings.Average.Value,
+			"bayesaverage": item.Statistics.Ratings.BayesAverage.Value,
+			"avgweight":    item.Statistics.Ratings.AverageWeight.Value,
 		},
 		"polls": map[string]any{
 			"boardgameweight": map[string]string{

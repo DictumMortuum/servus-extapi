@@ -2,6 +2,7 @@ package db
 
 import (
 	"database/sql"
+	_ "time/tzdata"
 
 	"github.com/DictumMortuum/servus-extapi/pkg/config"
 	"github.com/DictumMortuum/servus-extapi/pkg/util"

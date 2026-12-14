@@ -35,13 +35,42 @@ func mergeBGGPayload(existing, fresh map[string]any) map[string]any {
 	}
 	for k, v := range fresh {
 		switch k {
-		case "links", "polls", "images":
+		case "links", "stats":
 			merged[k] = mergeNestedMap(merged[k], v)
+		case "images":
+			merged[k] = mergeBGGImages(merged[k], v)
+		case "polls":
+			merged[k] = mergePolls(merged[k], v)
 		default:
 			merged[k] = v
 		}
 	}
 	return merged
+}
+
+func mergePolls(existing, fresh any) any {
+	em, ok1 := asStringMap(existing)
+	fm, ok2 := asStringMap(fresh)
+	if !ok1 {
+		return fresh
+	}
+	if !ok2 {
+		return existing
+	}
+
+	out := map[string]any{}
+	for k, v := range em {
+		out[k] = v
+	}
+	for k, v := range fm {
+		// Replace weight poll wholesale so stale averageweight does not linger after API refresh.
+		if k == "boardgameweight" {
+			out[k] = v
+			continue
+		}
+		out[k] = mergeNestedMap(out[k], v)
+	}
+	return out
 }
 
 func mergeNestedMap(existing, fresh any) any {
@@ -69,6 +98,47 @@ func asStringMap(val any) (map[string]any, bool) {
 	return m, ok
 }
 
+func imagesToAnyMap(val any) map[string]any {
+	switch m := val.(type) {
+	case map[string]any:
+		return m
+	case map[string]string:
+		out := make(map[string]any, len(m))
+		for k, v := range m {
+			out[k] = v
+		}
+		return out
+	default:
+		return nil
+	}
+}
+
+// mergeBGGImages prefers non-empty fresh URLs so a live API fetch can fix empty column denorms.
+func mergeBGGImages(existing, fresh any) any {
+	em := imagesToAnyMap(existing)
+	fm := imagesToAnyMap(fresh)
+	if fm == nil {
+		return existing
+	}
+	if em == nil {
+		return fresh
+	}
+	out := map[string]any{}
+	for k, v := range em {
+		out[k] = v
+	}
+	for k, v := range fm {
+		if strings.TrimSpace(stringField(fm, k)) != "" {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+func imagesFromPayload(payload map[string]any) map[string]any {
+	return imagesToAnyMap(payload["images"])
+}
+
 func denormFromBGGPayload(payload map[string]any) boardgameBGGDenorm {
 	d := boardgameBGGDenorm{
 		Name: stringField(payload, "name"),
@@ -88,8 +158,7 @@ func denormFromBGGPayload(payload map[string]any) boardgameBGGDenorm {
 		d.MaxPlayers = sql.NullInt64{Int64: *max, Valid: true}
 	}
 
-	images, _ := payload["images"].(map[string]any)
-	if images != nil {
+	if images := imagesFromPayload(payload); images != nil {
 		d.Square200 = imageField(images, "square200")
 		d.Thumb = imageField(images, "thumbnail")
 		if d.Thumb == "" {

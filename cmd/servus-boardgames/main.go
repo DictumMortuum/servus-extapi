@@ -83,6 +83,13 @@ func main() {
 	)
 
 	g.POST(
+		"/top/import",
+		middleware.Body,
+		adapter.A(ImportTopRanksFromHTML),
+		middleware.Result,
+	)
+
+	g.POST(
 		"/scrape/url/:id",
 		middleware.Id,
 		middleware.Body,

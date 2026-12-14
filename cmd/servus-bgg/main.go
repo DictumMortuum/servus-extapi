@@ -28,6 +28,39 @@ func main() {
 				Name:   "guild",
 				Action: guild,
 			},
+			{
+				Name:  "import-ranks",
+				Usage: "Clear all tboardgames.rank and set ranks from a saved BGG browse/boardgame HTML page",
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:     "file",
+						Aliases:  []string{"f"},
+						Required: true,
+					},
+					&cli.BoolFlag{
+						Name:  "dry-run",
+						Usage: "Parse and print ranks without touching the database",
+					},
+				},
+				Action: importRanks,
+			},
+			{
+				Name:  "populate-auctions",
+				Usage: "Upsert tevents auctions from the latest posts on the Greek BGG auction meta-thread",
+				Flags: []cli.Flag{
+					&cli.Int64Flag{
+						Name:  "thread",
+						Usage: "BGG thread id",
+						Value: 519589,
+					},
+					&cli.IntFlag{
+						Name:  "posts",
+						Usage: "How many latest posts to scan",
+						Value: 10,
+					},
+				},
+				Action: populateAuctions,
+			},
 		},
 	}
 

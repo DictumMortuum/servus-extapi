@@ -3,7 +3,7 @@ package middleware
 import (
 	"encoding/json"
 	"fmt"
-	"log"
+	"strconv"
 	"strings"
 
 	"github.com/DictumMortuum/servus-extapi/pkg/model"
@@ -100,7 +100,6 @@ func argToGorm(db *gorm.DB, key string, val any, whole bool) *gorm.DB {
 		term := strings.TrimSpace(sanitize.AlphaNumeric(val.(string), true))
 		return db.Where(key+" LIKE ?", term+"%")
 	} else if strings.Contains(key, "@eurovisionlike") {
-		log.Println("here")
 		key = strings.Split(key, "@")[0]
 		term := escapeForLike(val.(string))
 		return db.Debug().Where(key+" LIKE ?", term+"%")
@@ -127,6 +126,25 @@ func filter(c *gin.Context) func(db *gorm.DB) *gorm.DB {
 		var payload map[string]any
 		err := json.Unmarshal([]byte(raw), &payload)
 		if err != nil {
+			payload = nil
+		}
+
+		if strings.Contains(c.Request.URL.Path, "eurovision") {
+			if yearRaw := strings.TrimSpace(c.Query("year")); yearRaw != "" {
+				if payload == nil {
+					payload = map[string]any{}
+				}
+				if _, ok := payload["year"]; !ok {
+					if year, convErr := strconv.Atoi(yearRaw); convErr == nil {
+						payload["year"] = year
+					} else {
+						payload["year"] = yearRaw
+					}
+				}
+			}
+		}
+
+		if payload == nil {
 			return db
 		} else {
 			whole := false

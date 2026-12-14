@@ -1,0 +1,15 @@
+-- Votes must be unique per (email, year), not per email.
+-- If an older UNIQUE on `email` alone remains on teurovisionvotes, then POST with a new year
+-- hits ON DUPLICATE KEY UPDATE on the previous year's row (overwriting its votes), the new
+-- year's row is never created, and the API answers "record not found".
+--
+-- Step 1: inspect indexes. Look for a UNIQUE index whose only column is `email`.
+--   SHOW INDEX FROM teurovisionvotes;
+--
+-- Step 2: drop that legacy unique index (name varies), e.g.:
+--   ALTER TABLE teurovisionvotes DROP INDEX <legacy_unique_name>;
+--
+-- Step 3: confirm the composite unique index exists (from teurovision_year.sql):
+--   SHOW INDEX FROM teurovisionvotes WHERE Key_name = 'uk_eurovision_vote_email_year';
+--
+-- Run steps 2 and 3 manually. apply-sql would run every statement, and the name is not known in advance.

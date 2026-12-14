@@ -44,7 +44,14 @@ type Config struct {
 	Deco             DecoConfig             `config:"deco"`
 	Minio            MinioConfig            `config:"minio"`
 	ApiFlash         ApiFlashConfig         `config:"apiflash"`
-	BggToken         string                 `config:"bgg_token"`
+	BggToken           string `config:"bgg_token"`
+	DiscordBotToken    string `config:"discord_bot_token"`
+	DiscordGuildID     string `config:"discord_guild_id"`
+	DiscordChannelIDs  string `config:"discord_channel_ids"`
+	DiscordScanLimit     int    `config:"discord_scan_limit"`
+	AdminJWTSecret       string `config:"admin_jwt_secret"`
+	AdminBootstrapSecret string `config:"admin_bootstrap_secret"`
+	AdminTokenTTLHours   int    `config:"admin_token_ttl_hours"`
 	ServusHost       string                 `config:"servus_host"`
 	ServusUser       string                 `config:"servus_user"`
 	ServusPass       string                 `config:"servus_pass"`

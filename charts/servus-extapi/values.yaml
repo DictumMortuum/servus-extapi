@@ -14,12 +14,25 @@ securityContext: {}
 env:
   GIN_MODE: release
 
+discord:
+  guildId: ""
+  channelIds: ""
+  scanLimit: "50"
+
+admin:
+  tokenTTLHours: "168"
+
 secrets:
   apiflash:
     host: ref+sops://secrets.yaml#/apiflash/host
     key: ref+sops://secrets.yaml#/apiflash/key
   bgg:
     token: ref+sops://secrets.yaml#/bgg/token
+  discord:
+    token: ref+sops://secrets.yaml#/discord/token
+  admin:
+    jwt_secret: ref+sops://secrets.yaml#/admin/jwt_secret
+    bootstrap_secret: ref+sops://secrets.yaml#/admin/bootstrap_secret
   minio:
     host: ref+sops://secrets.yaml#/minio/host
     key: ref+sops://secrets.yaml#/minio/key
@@ -69,6 +82,18 @@ ingress:
         - path: /rest/scrapeurls
           pathType: ImplementationSpecific
         - path: /rest/trades
+          pathType: ImplementationSpecific
+        - path: /rest/entries
+          pathType: ImplementationSpecific
+        - path: /rest/community_stats
+          pathType: ImplementationSpecific
+        - path: /rest/tierlists
+          pathType: ImplementationSpecific
+        - path: /rest/events
+          pathType: ImplementationSpecific
+        - path: /rest/admin
+          pathType: ImplementationSpecific
+        - path: /rest/admins
           pathType: ImplementationSpecific
 
 resources: {}

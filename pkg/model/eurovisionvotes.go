@@ -11,7 +11,8 @@ import (
 
 type EurovisionVote struct {
 	Id       int64          `gorm:"primaryKey" json:"id"`
-	Email    string         `json:"email"`
+	Email    string         `json:"email" gorm:"uniqueIndex:uk_eurovision_vote_email_year"`
+	Year     int            `json:"year" gorm:"uniqueIndex:uk_eurovision_vote_email_year;not null;default:2026"`
 	Included bool           `json:"included"`
 	Votes    datatypes.JSON `gorm:"serializer:json" json:"votes"`
 }
@@ -47,8 +48,13 @@ func GetEurovisionVoteByUserId(req *Map, res *Map) error {
 		return err
 	}
 
+	year, err := parseEurovisionYear(req)
+	if err != nil {
+		return err
+	}
+
 	var data EurovisionVote
-	rs := DB.First(&data, "email = ? ", id)
+	rs := DB.Where("email = ? AND year = ?", id, year).First(&data)
 	if errors.Is(rs.Error, gorm.ErrRecordNotFound) {
 		res.Set("data", EurovisionVote{
 			Votes: datatypes.JSON([]byte(`[]`)),
@@ -77,10 +83,12 @@ func (obj EurovisionVote) Update(db *gorm.DB, id int64, body []byte) (any, error
 	// https://stackoverflow.com/questions/56653423/gorm-doesnt-update-boolean-field-to-false
 	rs := db.Model(&model).Updates(map[string]any{
 		"Email":    payload.Email,
+		"Year":     payload.Year,
 		"Included": payload.Included,
+		"Votes":    payload.Votes,
 	})
 	if rs.Error != nil {
-		return nil, err
+		return nil, rs.Error
 	}
 
 	return obj.Get(db, id)
@@ -93,14 +101,25 @@ func (EurovisionVote) Create(db *gorm.DB, body []byte) (any, error) {
 		return nil, err
 	}
 
+	applyEurovisionYearDefault(&payload.Year)
+
 	rs := db.Clauses(clause.OnConflict{
-		UpdateAll: true,
+		Columns: []clause.Column{{Name: "email"}, {Name: "year"}},
+		DoUpdates: clause.AssignmentColumns([]string{
+			"included",
+			"votes",
+		}),
 	}).Create(&payload)
 	if rs.Error != nil {
+		return nil, rs.Error
+	}
+
+	var saved EurovisionVote
+	if err := db.Where("email = ? AND year = ?", payload.Email, payload.Year).First(&saved).Error; err != nil {
 		return nil, err
 	}
 
-	return payload, nil
+	return saved, nil
 }
 
 func (obj EurovisionVote) Delete(db *gorm.DB, id int64) (any, error) {
@@ -123,8 +142,13 @@ func GetEurovisionVotes(req *Map, res *Map) error {
 		return err
 	}
 
+	year, err := parseEurovisionYear(req)
+	if err != nil {
+		return err
+	}
+
 	var participations []EurovisionParticipation
-	rs := DB.Preload("Boardgame").Find(&participations)
+	rs := DB.Preload("Boardgame").Where("year = ?", year).Find(&participations)
 	if rs.Error != nil {
 		return rs.Error
 	}
@@ -194,7 +218,7 @@ func GetEurovisionVotes(req *Map, res *Map) error {
 	}
 
 	var data []EurovisionVote
-	rs = DB.Find(&data, "included = true")
+	rs = DB.Where("included = ? AND year = ?", true, year).Find(&data)
 	if rs.Error != nil {
 		return rs.Error
 	}

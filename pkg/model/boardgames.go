@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/DictumMortuum/servus/pkg/models"
@@ -218,6 +219,48 @@ func (Boardgame) UpsertBGGData(db *gorm.DB, id int64, body []byte) (any, error) 
 	return payload, nil
 }
 
+// RepairBoardgameBGGDenorm re-applies thumb/square200/preview (and related columns) from stored bgg_data.
+// No BGG API call — fixes rows where JSON was saved but denorm columns stayed empty.
+func RepairBoardgameBGGDenorm(db *gorm.DB, id int64) (bool, error) {
+	payload, err := bggStoredPayload(db, id)
+	if err != nil {
+		return false, err
+	}
+	if payload == nil {
+		return false, nil
+	}
+	d := denormFromBGGPayload(payload)
+	if d.Thumb == "" && d.Square200 == "" && d.Preview == "" {
+		return false, nil
+	}
+	rs := db.Exec(`
+		UPDATE tboardgames SET
+			name = CASE WHEN ? != '' THEN ? ELSE name END,
+			square200 = CASE WHEN ? != '' THEN ? ELSE square200 END,
+			thumb = CASE WHEN ? != '' THEN ? ELSE thumb END,
+			preview = CASE WHEN ? != '' THEN ? ELSE preview END,
+			year = COALESCE(?, year),
+			min_players = COALESCE(?, min_players),
+			max_players = COALESCE(?, max_players),
+			cooperative = ?,
+			solitaire = ?,
+			updated_at = NOW()
+		WHERE id = ?
+	`,
+		d.Name, d.Name,
+		d.Square200, d.Square200,
+		d.Thumb, d.Thumb,
+		d.Preview, d.Preview,
+		d.Year, d.MinPlayers, d.MaxPlayers,
+		d.Cooperative, d.Solitaire,
+		id,
+	)
+	if rs.Error != nil {
+		return false, rs.Error
+	}
+	return rs.RowsAffected > 0, nil
+}
+
 func (Boardgame) Create(db *gorm.DB, body []byte) (any, error) {
 	var payload map[string]any
 	err := json.Unmarshal(body, &payload)
@@ -234,14 +277,21 @@ func (Boardgame) LoadBGGData(db *gorm.DB, id int64) (map[string]any, error) {
 	if rs.Error != nil {
 		return nil, rs.Error
 	}
-	if raw == nil || *raw == "" {
+	if raw == nil {
+		return nil, nil
+	}
+	s := strings.TrimSpace(*raw)
+	if s == "" || s == "null" {
 		return nil, nil
 	}
 
 	var data map[string]any
-	err := json.Unmarshal([]byte(*raw), &data)
+	err := json.Unmarshal([]byte(s), &data)
 	if err != nil {
 		return nil, err
+	}
+	if len(data) == 0 {
+		return nil, nil
 	}
 
 	return data, nil

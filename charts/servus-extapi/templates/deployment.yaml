@@ -93,6 +93,29 @@ spec:
                 secretKeyRef:
                   name: extapi-secrets
                   key: bgg_token
+            - name: DISCORD_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: extapi-secrets
+                  key: discord_bot_token
+            - name: DISCORD_GUILD_ID
+              value: {{ .Values.discord.guildId | quote }}
+            - name: DISCORD_CHANNEL_IDS
+              value: {{ .Values.discord.channelIds | quote }}
+            - name: DISCORD_SCAN_LIMIT
+              value: {{ .Values.discord.scanLimit | quote }}
+            - name: ADMIN_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: extapi-secrets
+                  key: admin_jwt_secret
+            - name: ADMIN_BOOTSTRAP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: extapi-secrets
+                  key: admin_bootstrap_secret
+            - name: ADMIN_TOKEN_TTL_HOURS
+              value: {{ .Values.admin.tokenTTLHours | quote }}
       {{- with .Values.volumes }}
       volumes:
         {{- toYaml . | nindent 8 }}
