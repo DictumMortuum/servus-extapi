@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"crypto/subtle"
 	"errors"
 	"strings"
 
@@ -114,5 +115,29 @@ func BindBootstrapSecret(c *gin.Context) {
 	}
 	if secret != "" {
 		m.Set("bootstrap_secret", secret)
+	}
+}
+
+func constantTimeEqual(a, b string) bool {
+	if len(a) == 0 || len(a) != len(b) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
+}
+
+// AdminOrFilesAPIKeyAuth allows requests authenticated either with the static
+// FILES_API_KEY (via X-API-Key or Authorization: Bearer <key>) or a valid Admin JWT.
+func AdminOrFilesAPIKeyAuth() gin.HandlerFunc {
+	adminAuth := AdminAuth()
+	return func(c *gin.Context) {
+		expected := strings.TrimSpace(config.Cfg.FilesAPIKey)
+		if expected != "" {
+			if constantTimeEqual(strings.TrimSpace(c.GetHeader("X-API-Key")), expected) ||
+				constantTimeEqual(bearerToken(c), expected) {
+				c.Next()
+				return
+			}
+		}
+		adminAuth(c)
 	}
 }

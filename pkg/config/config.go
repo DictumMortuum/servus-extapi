@@ -25,10 +25,12 @@ type DecoConfig struct {
 }
 
 type MinioConfig struct {
-	Host   string `config:"minio_host"`
-	Key    string `config:"minio_key"`
-	Secret string `config:"minio_secret"`
-	SSL    bool   `config:"minio_ssl"`
+	Host           string `config:"minio_host"`
+	Key            string `config:"minio_key"`
+	Secret         string `config:"minio_secret"`
+	SSL            bool   `config:"minio_ssl"`
+	Bucket         string `config:"minio_bucket"`
+	AllowedBuckets string `config:"minio_allowed_buckets"`
 }
 
 type ApiFlashConfig struct {
@@ -52,6 +54,7 @@ type Config struct {
 	AdminJWTSecret       string `config:"admin_jwt_secret"`
 	AdminBootstrapSecret string `config:"admin_bootstrap_secret"`
 	AdminTokenTTLHours   int    `config:"admin_token_ttl_hours"`
+	FilesAPIKey          string `config:"files_api_key"`
 	ServusHost       string                 `config:"servus_host"`
 	ServusUser       string                 `config:"servus_user"`
 	ServusPass       string                 `config:"servus_pass"`

@@ -7,10 +7,11 @@ spec:
     storage: {{ .Values.persistence.size }}
   volumeMode: Filesystem
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
-  storageClassName: longhorn
-  csi:
-    driver: driver.longhorn.io
-    fsType: ext4
-    volumeHandle: delugevpn-pv
+  storageClassName: nfs-static
+  mountOptions:
+    - vers={{ .Values.persistence.nfs.vers }}
+  nfs:
+    server: {{ .Values.persistence.nfs.server }}
+    path: {{ .Values.persistence.nfs.path }}

@@ -1,6 +1,6 @@
 image:
   pullPolicy: IfNotPresent
-  tag: docker.dictummortuum.com/github.com/dictummortuum/servus-extapi/cmd/servus-boardgames@sha256:a5eeabdbb5ff6fb5d74b97ccf7b15bea7b63a5b29e21403c22d47426e20f51e6
+  tag: registry.dictummortuum.com/github.com/dictummortuum/servus-extapi/cmd/servus-boardgames@sha256:a5eeabdbb5ff6fb5d74b97ccf7b15bea7b63a5b29e21403c22d47426e20f51e6
 imagePullSecrets: []
 
 ---

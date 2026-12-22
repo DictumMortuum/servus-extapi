@@ -19,10 +19,6 @@ config:
           description: Streaming
 
     - Applications:
-      - Nextcloud:
-          icon: nextcloud.svg
-          href: https://nextcloud.dictummortuum.com
-          description: Files
       - Synology:
           icon: synology.svg
           href: https://synology.dictummortuum.com

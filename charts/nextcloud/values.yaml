@@ -1,0 +1,138 @@
+replicaCount: 1
+
+strategy:
+  type: Recreate
+
+image:
+  repository: lscr.io/linuxserver/nextcloud
+  pullPolicy: IfNotPresent
+  tag: "35.0.0"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: false
+  automount: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+podSecurityContext: {}
+securityContext: {}
+
+env:
+  PUID: "971"
+  PGID: "971"
+  TZ: "Europe/Athens"
+
+persistence:
+  config:
+    size: 5Gi
+    storageClassName: longhorn
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/server-snippet: |-
+      server_tokens off;
+      proxy_hide_header X-Powered-By;
+      rewrite ^/.well-known/webfinger /index.php/.well-known/webfinger last;
+      rewrite ^/.well-known/nodeinfo /index.php/.well-known/nodeinfo last;
+      rewrite ^/.well-known/host-meta /public.php?service=host-meta last;
+      rewrite ^/.well-known/host-meta.json /public.php?service=host-meta-json;
+      location = /.well-known/carddav {
+        return 301 $scheme://$host/remote.php/dav;
+      }
+      location = /.well-known/caldav {
+        return 301 $scheme://$host/remote.php/dav;
+      }
+      location = /robots.txt {
+        allow all;
+        log_not_found off;
+        access_log off;
+      }
+      location ~ ^/(?:build|tests|config|lib|3rdparty|templates|data)/ {
+        deny all;
+      }
+      location ~ ^/(?:\.|autotest|occ|issue|indie|db_|console) {
+        deny all;
+      }
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Files
+    gethomepage.dev/group: Applications
+    gethomepage.dev/icon: nextcloud.svg
+    gethomepage.dev/name: Nextcloud
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=nextcloud"
+  tls:
+    - secretName: nextcloud-tls
+      hosts:
+        - "nextcloud.dictummortuum.com"
+  hosts:
+    - host: nextcloud.dictummortuum.com
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+
+resources:
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+  requests:
+    cpu: 200m
+    memory: 512Mi
+
+livenessProbe:
+  httpGet:
+    path: /status.php
+    port: http
+    httpHeaders:
+      - name: Host
+        value: nextcloud.dictummortuum.com
+  initialDelaySeconds: 90
+  periodSeconds: 30
+  timeoutSeconds: 10
+  failureThreshold: 5
+
+readinessProbe:
+  httpGet:
+    path: /status.php
+    port: http
+    httpHeaders:
+      - name: Host
+        value: nextcloud.dictummortuum.com
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 10
+  failureThreshold: 6
+
+volumes:
+  - name: config
+    persistentVolumeClaim:
+      claimName: nextcloud-config-pvc
+  - name: data
+    nfs:
+      server: 192.168.1.100
+      path: /volume1/nextcloud
+
+volumeMounts:
+  - name: config
+    mountPath: /config
+  - name: data
+    mountPath: /data/nextcloud
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

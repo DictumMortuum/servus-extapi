@@ -1,0 +1,63 @@
+replicaCount: 1
+
+image:
+  repository: ldapaccountmanager/lam
+  # -- Image tag. Pin to a specific LAM release once you've confirmed it on the registry.
+  tag: "stable"
+  pullPolicy: IfNotPresent
+
+env:
+  # -- Language for the LAM UI
+  LAM_LANGUAGE: "en_GB"
+
+service:
+  type: ClusterIP
+  port: 80
+
+# LAM profiles (server URL, base DN, bind DN) are created in the web UI on first login
+# and stored in the persistent config volume below. The bind password is entered there
+# too, so it never needs to live in this repo.
+#
+# Expected server URL for the satellite OpenLDAP once its certificate is renewed:
+#   ldaps://satellite.dictummortuum.com:636
+# Base DN: dc=dictummortuum,dc=com
+# Bind DN: cn=root,dc=dictummortuum,dc=com (password entered in the LAM UI, not stored here)
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+ingress:
+  enabled: true
+  className: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: LDAP account management
+    gethomepage.dev/group: Tech
+    gethomepage.dev/icon: ldap-account-manager.png
+    gethomepage.dev/name: LAM
+  tls:
+    - secretName: lam-tls
+      hosts:
+        - lam.dictummortuum.com
+  hosts:
+    - host: lam.dictummortuum.com
+      paths:
+        - path: /
+          pathType: Prefix

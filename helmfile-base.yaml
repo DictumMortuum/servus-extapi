@@ -12,19 +12,21 @@ releases:
   - name: longhorn
     chart: longhorn/longhorn
     namespace: longhorn-system
-    version: 1.10.0
+    version: 1.12.1
     values:
       - ./charts/longhorn/values.yaml
 
   - name: metallb
     chart: metallb/metallb
     namespace: metallb-system
+    version: 0.16.2
     values:
       - ./charts/metallb/values.yaml
 
   - name: prometheus-stack
     chart: prometheus-community/kube-prometheus-stack
     namespace: prometheus-system
+    version: 96.5.0
     values:
       - ./charts/prometheus/values.yaml
 

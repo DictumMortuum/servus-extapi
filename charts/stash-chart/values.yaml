@@ -1,0 +1,107 @@
+replicaCount: 1
+
+image:
+  repository: stashapp/stash
+  tag: "v0.32.1"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 666
+  runAsGroup: 16180
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 9999
+
+ingress:
+  enabled: true
+  className: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Media library
+    gethomepage.dev/group: Media
+    gethomepage.dev/icon: stash
+    gethomepage.dev/name: Stash
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=stash"
+  hosts:
+    - host: stash.dictummortuum.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: stash-tls
+      hosts:
+        - stash.dictummortuum.com
+
+nfs:
+  server: 192.168.1.100
+  path: /volume1/stash
+  mountPath: /volume1/stash
+  readOnly: false
+
+stash:
+  configFile: /volume1/stash/config3.yml
+  # The Synology-specific Python path in config2.yml must be changed to
+  # /usr/bin/python3 inside the container before starting Stash.
+  user: stash
+  home: /volume1/stash
+
+env:
+  USER: stash
+  HOME: /volume1/stash
+  STASH_CONFIG_FILE: /volume1/stash/config3.yml
+
+resources:
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+  requests:
+    cpu: 200m
+    memory: 512Mi
+
+livenessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 60
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 5
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 15
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 6
+
+startupProbe:
+  httpGet:
+    path: /
+    port: http
+  periodSeconds: 10
+  failureThreshold: 30
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

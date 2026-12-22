@@ -13,6 +13,8 @@ repositories:
     url: https://charts.gabe565.com
   - name: immich
     url: https://immich-app.github.io/immich-charts
+  - name: project-zot
+    url: https://zotregistry.dev/helm-charts
 ---
 releases:
   - name: default-secrets
@@ -90,10 +92,15 @@ releases:
     values:
       - ./charts/picoshare/values.yaml
 
-  - name: lldap
-    chart: ./charts/lldap
+  - name: phpldapadmin
+    chart: ./charts/phpldapadmin
     values:
-      - ./charts/lldap/values.yaml
+      - ./charts/phpldapadmin/values.yaml
+
+  # - name: lldap
+  #   chart: ./charts/lldap
+  #   values:
+  #     - ./charts/lldap/values.yaml
 
   - name: immich
     chart: immich/immich
@@ -105,3 +112,19 @@ releases:
     chart: ./charts/archivebox
     values:
       - ./charts/archivebox/values.yaml
+
+  - name: stash
+    chart: ./charts/stash-chart
+    values:
+      - ./charts/stash-chart/values.yaml
+
+  - name: nextcloud
+    chart: ./charts/nextcloud
+    values:
+      - ./charts/nextcloud/values.yaml
+
+  - name: zot
+    chart: project-zot/zot
+    version: 0.2.2
+    values:
+      - ./charts/zot/values.yaml

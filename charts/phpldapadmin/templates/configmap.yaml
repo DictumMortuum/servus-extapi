@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-ldap-conf
+  labels:
+    app.kubernetes.io/name: phpldapadmin
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  ldap.conf: |
+    TLS_CACERT /etc/ssl/certs/ca-certificates.crt
+    TLS_REQCERT demand

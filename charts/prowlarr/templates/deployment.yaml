@@ -5,6 +5,10 @@ metadata:
   labels:
     {{- include "prowlarr.labels" . | nindent 4 }}
 spec:
+  {{- with .Values.strategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
@@ -60,6 +64,11 @@ spec:
           volumeMounts:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          env:
+            - name: "PUID"
+              value: "{{ .Values.env.PUID }}"
+            - name: "PGID"
+              value: "{{ .Values.env.PGID }}"
       {{- with .Values.volumes }}
       volumes:
         {{- toYaml . | nindent 8 }}

@@ -17,42 +17,49 @@ releases:
 
   - name: ingress-nginx-internal
     chart: ingress-nginx/ingress-nginx
+    version: 4.15.1
     namespace: nginx-system
     values:
       - ./charts/ingress-nginx-internal/values.yaml
 
   - name: ingress-nginx-external
     chart: ingress-nginx/ingress-nginx
+    version: 4.15.1
     namespace: nginx-system
     values:
       - ./charts/ingress-nginx-external/values.yaml
 
   - name: pihole
     chart: mojo2600/pihole
+    version: 2.39.0
     namespace: dns
     values:
       - ./charts/pihole/values.yaml
 
   - name: external-dns-pihole1
     chart: bitnami/external-dns
+    version: 9.0.3
     namespace: dns
     values:
       - ./charts/external-dns/dns1.yaml
 
   - name: external-dns-pihole3
     chart: bitnami/external-dns
+    version: 9.0.3
     namespace: dns
     values:
       - ./charts/external-dns/dns3.yaml
 
   - name: external-dns-cloudflare
     chart: bitnami/external-dns
+    version: 9.0.3
     namespace: dns
     values:
       - ./charts/external-dns/cloudflare.yaml
 
   - name: cert-manager
     chart: jetstack/cert-manager
+    version: v1.22.0
     namespace: dns
     wait: true
     values:
@@ -63,7 +70,7 @@ releases:
       command: "./charts/cert-manager/cert-manager-crd.sh"
       args:
       - "upgrade"
-      - v1.17.1
+      - v1.22.0
     - events: ["postsync"]
       showlogs: true
       command: "/bin/sleep"
@@ -73,7 +80,7 @@ releases:
       command: "./charts/cert-manager/cert-manager-crd"
       args:
       - "uninstall"
-      - v1.17.1
+      - v1.22.0
 
   - name: cert-manager-issuers
     needs: ['dns/cert-manager']

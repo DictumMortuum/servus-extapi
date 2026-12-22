@@ -1,0 +1,52 @@
+replicaCount: 1
+
+image:
+  repository: osixia/phpldapadmin
+  tag: "0.9.0"
+  pullPolicy: IfNotPresent
+
+# Connects to OpenLDAP on the satellite host over LDAPS.
+# Base DN: dc=dictummortuum,dc=com
+# Bind DN: cn=root,dc=dictummortuum,dc=com (entered in the login form, not stored here)
+env:
+  PHPLDAPADMIN_HTTPS: "false"
+  PHPLDAPADMIN_TRUST_PROXY_SSL: "true"
+  PHPLDAPADMIN_LDAP_HOSTS: "ldaps://satellite.dictummortuum.com:636"
+  PHPLDAPADMIN_LDAP_CLIENT_TLS: "false"
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+ingress:
+  enabled: true
+  className: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: LDAP
+    gethomepage.dev/group: Tech
+    gethomepage.dev/icon: phpldapadmin.png
+    gethomepage.dev/name: phpLDAPAdmin
+  tls:
+    - secretName: phpldapadmin-tls
+      hosts:
+        - ldap.dictummortuum.com
+  hosts:
+    - host: ldap.dictummortuum.com
+      paths:
+        - path: /
+          pathType: Prefix

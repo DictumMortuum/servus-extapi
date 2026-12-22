@@ -116,6 +116,11 @@ spec:
                   key: admin_bootstrap_secret
             - name: ADMIN_TOKEN_TTL_HOURS
               value: {{ .Values.admin.tokenTTLHours | quote }}
+            - name: FILES_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: extapi-secrets
+                  key: files_api_key
       {{- with .Values.volumes }}
       volumes:
         {{- toYaml . | nindent 8 }}

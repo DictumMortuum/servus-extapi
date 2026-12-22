@@ -67,6 +67,7 @@ func main() {
 	adapter.RaRoute(g, "entries", model.Entry{})
 	adapter.EventsRoutes(g)
 	adapter.EventSourcesRoutes(g)
+	adapter.FilesRoutes(g)
 	adapter.RaRoute(g, "devices", model.Device{})
 	adapter.RaRoute(g, "configurations", model.Configuration{})
 	adapter.RaRoute(g, "playlists", model.Playlist{})

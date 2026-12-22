@@ -1,9 +1,12 @@
 replicaCount: 1
 
+strategy:
+  type: Recreate
+
 image:
   repository: lscr.io/linuxserver/bazarr
-  pullPolicy: Always
-  tag: "latest"
+  pullPolicy: IfNotPresent
+  tag: "v1.6.3-ls377"
 
 imagePullSecrets: []
 nameOverride: ""
@@ -32,6 +35,7 @@ service:
 
 ingress:
   enabled: true
+  className: nginx-internal
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     gethomepage.dev/enabled: "true"
@@ -41,7 +45,7 @@ ingress:
     gethomepage.dev/name: Bazarr
     gethomepage.dev/pod-selector: "app.kubernetes.io/name=bazarr"
   tls:
-    - secretName: bazaar-tls
+    - secretName: bazarr-tls
       hosts:
         - "bazarr.dictummortuum.com"
   hosts:
@@ -53,11 +57,27 @@ ingress:
 resources:
   limits:
     cpu: 500m
+    memory: 512Mi
   requests:
     cpu: 100m
+    memory: 128Mi
 
-livenessProbe: {}
-readinessProbe: {}
+livenessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 60
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 5
+readinessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 15
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
 
 autoscaling:
   enabled: false

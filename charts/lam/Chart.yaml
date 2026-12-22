@@ -1,0 +1,6 @@
+apiVersion: v2
+name: lam
+description: LDAP Account Manager web UI, managing the OpenLDAP directory on the satellite host
+type: application
+version: 0.1.0
+appVersion: "stable"

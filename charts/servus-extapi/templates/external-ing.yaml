@@ -30,18 +30,7 @@ spec:
               number: 10000
         path: /rest/cachedprices
         pathType: ImplementationSpecific
-  - host: nextcloud.dictummortuum.com
-    http:
-      paths:
-      - backend:
-          service:
-            name: sol
-            port:
-              number: 80
-        path: /
-        pathType: ImplementationSpecific
   tls:
   - hosts:
     - "extapi.dictummortuum.com"
-    - "nextcloud.dictummortuum.com"
     secretName: servus-extapi-tls

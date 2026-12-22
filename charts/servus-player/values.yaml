@@ -38,7 +38,13 @@ ingress:
         - path: /player
           pathType: ImplementationSpecific
 
-resources: {}
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
 
 livenessProbe:
   httpGet:

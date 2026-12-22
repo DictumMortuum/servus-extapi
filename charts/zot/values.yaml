@@ -1,0 +1,97 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/project-zot/zot
+  pullPolicy: IfNotPresent
+  tag: "v2.1.24"
+
+service:
+  type: ClusterIP
+  port: 5000
+
+# Registry configuration, mounted from a ConfigMap at /etc/zot/config.json
+mountConfig: true
+configFiles:
+  config.json: |-
+    {
+      "distSpecVersion": "1.1.0",
+      "storage": {
+        "rootDirectory": "/var/lib/registry",
+        "gc": true,
+        "dedupe": true
+      },
+      "http": {
+        "address": "0.0.0.0",
+        "port": "5000",
+        "readTimeout": "600s",
+        "writeTimeout": "600s",
+        "auth": {
+          "htpasswd": { "path": "/secret/htpasswd" }
+        },
+        "accessControl": {
+          "repositories": {
+            "**": {
+              "policies": [
+                { "users": ["dimitris"], "actions": ["read", "create", "update", "delete"] }
+              ],
+              "anonymousPolicy": ["read"],
+              "defaultPolicy": []
+            }
+          },
+          "adminPolicy": {
+            "users": ["dimitris"],
+            "actions": ["read", "create", "update", "delete"]
+          }
+        }
+      },
+      "log": { "level": "info" },
+      "extensions": {
+        "search": { "enable": true },
+        "ui": { "enable": true }
+      }
+    }
+
+# htpasswd file mounted at /secret/htpasswd (stored encrypted in secrets.yaml)
+mountSecret: true
+secretFiles:
+  htpasswd: ref+sops://secrets.yaml#/zot/htpasswd
+
+# Storage: registry data lives on the NAS (NFS) at /volume1/docker/zot.
+# The static PV/PVC (pv-nfs-zot / pvc-nfs-zot) are defined in charts/default-nfs,
+# and mounted at /var/lib/registry here.
+persistence: true
+pvc:
+  create: false
+  name: pvc-nfs-zot
+
+ingress:
+  enabled: true
+  className: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Container registry
+    gethomepage.dev/group: Tech
+    gethomepage.dev/icon: docker.svg
+    gethomepage.dev/name: Registry
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=zot"
+  hosts:
+    - host: registry.dictummortuum.com
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls:
+    - secretName: zot-tls
+      hosts:
+        - registry.dictummortuum.com
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

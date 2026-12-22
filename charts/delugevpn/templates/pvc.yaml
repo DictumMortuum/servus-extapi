@@ -4,9 +4,9 @@ metadata:
   name: delugevpn-pvc
 spec:
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteMany
   resources:
     requests:
       storage: {{ .Values.persistence.size }}
-  storageClassName: longhorn
+  storageClassName: nfs-static
   volumeName: delugevpn-pv

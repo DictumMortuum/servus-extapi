@@ -37,6 +37,8 @@ secrets:
     host: ref+sops://secrets.yaml#/minio/host
     key: ref+sops://secrets.yaml#/minio/key
     secret: ref+sops://secrets.yaml#/minio/secret_key
+  files:
+    api_key: ref+sops://secrets.yaml#/files/api_key
 
 service:
   type: ClusterIP
@@ -47,6 +49,7 @@ ingress:
   className: nginx-internal
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
   tls:
     - secretName: servus-extapi-tls
       hosts:
@@ -95,8 +98,16 @@ ingress:
           pathType: ImplementationSpecific
         - path: /rest/admins
           pathType: ImplementationSpecific
+        - path: /rest/files
+          pathType: ImplementationSpecific
 
-resources: {}
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 50m
+    memory: 128Mi
 
 livenessProbe:
   httpGet:
