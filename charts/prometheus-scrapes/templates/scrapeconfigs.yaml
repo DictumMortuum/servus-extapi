@@ -1,0 +1,18 @@
+{{- range .Values.scrapeConfigs }}
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    release: {{ $.Values.releaseLabel }}
+spec:
+  jobName: {{ .jobName }}
+  scrapeInterval: {{ .scrapeInterval | default $.Values.scrapeInterval }}
+  staticConfigs:
+    - targets:
+      {{- range .targets }}
+        - {{ . | quote }}
+      {{- end }}
+{{- end }}

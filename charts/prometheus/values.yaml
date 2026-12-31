@@ -1,5 +1,38 @@
 grafana:
-  enabled: false
+  enabled: true
+  sidecar:
+    datasources:
+      enabled: false
+  plugins:
+    - marcusolsson-json-datasource
+  env:
+    GF_DATABASE_PASSWORD: "grafana"
+  grafana.ini:
+    server:
+      root_url: "https://grafana.dictummortuum.com"
+    database:
+      type: mysql
+      host: "192.168.1.87:3306"
+      name: grafana
+      user: grafana
+      password: "$__env{GF_DATABASE_PASSWORD}"
+  ingress:
+    enabled: true
+    ingressClassName: nginx-internal
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/description: Dashboards
+      gethomepage.dev/group: Tech
+      gethomepage.dev/icon: grafana
+      gethomepage.dev/name: Grafana
+      gethomepage.dev/pod-selector: "app.kubernetes.io/name=grafana"
+    hosts:
+      - grafana.dictummortuum.com
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - "grafana.dictummortuum.com"
 
 crds:
   enabled: true
@@ -7,10 +40,62 @@ crds:
 nodeExporter:
   enabled: true
 
+# Alerts migrated from the standalone Prometheus on sol.
+additionalPrometheusRulesMap:
+  home:
+    groups:
+      - name: Internet
+        rules:
+          - alert: PPPoEDown
+            expr: router_status == 0
+            for: 10m
+            annotations:
+              title: 'PPPoE interface {{ $labels.interface }} down'
+              description: 'PPPoE on {{ $labels.interface }} has been down for more than 10 minutes.'
+            labels:
+              severity: critical
+          - alert: PiholeDown
+            expr: pihole_status != 1
+            for: 10m
+            annotations:
+              title: 'Pihole down'
+              description: 'Pihole is down'
+            labels:
+              severity: warning
+      - name: Servers
+        rules:
+          - alert: HighCPUUsage
+            expr: sum by (instance, cpu) (rate(node_cpu_seconds_total{job="prometheus",mode!="idle"}[5m])) > 0.9
+            for: 10m
+            annotations:
+              title: 'High CPU Usage on {{ $labels.instance }}'
+              description: '{{ $labels.instance }} has had high CPU usage for more than 10 minutes'
+            labels:
+              severity: critical
+          - alert: HighMemUsage
+            expr: (1 - (node_memory_MemAvailable_bytes{job="prometheus"} / node_memory_MemTotal_bytes{job="prometheus"})) * 100 > 90
+            for: 10m
+            annotations:
+              title: 'High Mem Usage on {{ $labels.instance }}'
+              description: '{{ $labels.instance }} has had high mem usage for more than 10 minutes'
+            labels:
+              severity: critical
+
 prometheus:
   prometheusSpec:
     podMonitorSelectorNilUsesHelmValues: false
     serviceMonitorSelectorNilUsesHelmValues: false
+    # The volume is defined in charts/default-nfs.
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: nfs-static
+          volumeName: pv-nfs-prometheus
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 20Gi
   ingress:
     enabled: true
     annotations:
@@ -24,6 +109,27 @@ prometheus:
     tls:
       - secretName: prometheus-tls
         hosts:
-          - "prometheus.kubernetes.dictummortuum.com"
+          - "prometheus.dictummortuum.com"
     hosts:
-      - prometheus.kubernetes.dictummortuum.com
+      - prometheus.dictummortuum.com
+
+alertmanager:
+  alertmanagerSpec:
+    externalUrl: "https://alert.dictummortuum.com/"
+  ingress:
+    enabled: true
+    ingressClassName: nginx-internal
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/description: Alerts
+      gethomepage.dev/group: Tech
+      gethomepage.dev/icon: alertmanager
+      gethomepage.dev/name: Alertmanager
+      gethomepage.dev/pod-selector: "app.kubernetes.io/name=alertmanager"
+    tls:
+      - secretName: alertmanager-tls
+        hosts:
+          - "alert.dictummortuum.com"
+    hosts:
+      - alert.dictummortuum.com

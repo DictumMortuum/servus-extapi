@@ -1,0 +1,33 @@
+nfs:
+  server: 192.168.1.100
+  mariadbPath: /volume1/shared/databases/mariadb
+  postgresPath: /volume1/shared/databases/postgres
+
+dbConfigName: db-config
+secretName: secrets
+
+mariadb:
+  enabled: true
+  schedule: "0 3 * * *"
+  image: mariadb:13.1
+  pullPolicy: IfNotPresent
+  userKey: mariadb-user
+  passwordKey: mariadb-password
+
+postgres:
+  enabled: true
+  schedule: "15 3 * * *"
+  image: postgres:18-alpine
+  pullPolicy: IfNotPresent
+  port: "5432"
+  user: postgres
+  passwordKey: postgres-password
+  # pg_hba.conf on sol only allows 192.168.1.0/24. Pods on jupiter are NATed to
+  # its LAN IP; pods on sol connect with their pod IP and are rejected.
+  nodeSelector:
+    kubernetes.io/hostname: jupiter
+
+successfulJobsHistoryLimit: 3
+failedJobsHistoryLimit: 3
+backoffLimit: 1
+activeDeadlineSeconds: 1800

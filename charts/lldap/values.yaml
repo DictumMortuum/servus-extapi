@@ -39,9 +39,9 @@ serviceAccount:
 secret:
   create: true
   annotations: {}
-  lldapJwtSecret: "wobY6RK/Dc0vL21zFiIZs9iyVy0NQ3ldijYPQ4HLWTc="
+  lldapJwtSecret: ref+sops://secrets.yaml#/lldap/jwt_secret
   # default user is admin
-  lldapUserPass: "asdf123456"
+  lldapUserPass: ref+sops://secrets.yaml#/lldap/user_pass
   lldapBaseDn: "dc=dictummortuum,dc=com"
 
 persistence:

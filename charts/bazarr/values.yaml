@@ -6,7 +6,7 @@ strategy:
 image:
   repository: lscr.io/linuxserver/bazarr
   pullPolicy: IfNotPresent
-  tag: "v1.6.3-ls377"
+  tag: "v1.6.3-ls378"
 
 imagePullSecrets: []
 nameOverride: ""

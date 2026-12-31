@@ -38,26 +38,39 @@ type ApiFlashConfig struct {
 	Key  string `config:"apiflash_key"`
 }
 
+// DatabaseConfig is populated from DB_* and REDIS_ADDR. Values set here take
+// precedence over the databases section of servusrc.yml.
+type DatabaseConfig struct {
+	Host      string `config:"db_host"`
+	Port      string `config:"db_port"`
+	Name      string `config:"db_name"`
+	User      string `config:"db_user"`
+	Password  string `config:"db_password"`
+	RedisAddr string `config:"redis_addr"`
+}
+
 type Config struct {
-	Databases        map[string]string      `config:"databases"`
-	Port             string                 `config:"port"`
-	FileExporterPort string                 `config:"file"`
-	Modem            map[string]ModemConfig `config:"modem"`
-	Deco             DecoConfig             `config:"deco"`
-	Minio            MinioConfig            `config:"minio"`
-	ApiFlash         ApiFlashConfig         `config:"apiflash"`
-	BggToken           string `config:"bgg_token"`
-	DiscordBotToken    string `config:"discord_bot_token"`
-	DiscordGuildID     string `config:"discord_guild_id"`
-	DiscordChannelIDs  string `config:"discord_channel_ids"`
-	DiscordScanLimit     int    `config:"discord_scan_limit"`
-	AdminJWTSecret       string `config:"admin_jwt_secret"`
-	AdminBootstrapSecret string `config:"admin_bootstrap_secret"`
-	AdminTokenTTLHours   int    `config:"admin_token_ttl_hours"`
-	FilesAPIKey          string `config:"files_api_key"`
-	ServusHost       string                 `config:"servus_host"`
-	ServusUser       string                 `config:"servus_user"`
-	ServusPass       string                 `config:"servus_pass"`
+	Database             DatabaseConfig         `config:"database"`
+	Databases            map[string]string      `config:"databases"`
+	Port                 string                 `config:"port"`
+	FileExporterPort     string                 `config:"file"`
+	Modem                map[string]ModemConfig `config:"modem"`
+	PrometheusURL        string                 `config:"prometheus_url"`
+	Deco                 DecoConfig             `config:"deco"`
+	Minio                MinioConfig            `config:"minio"`
+	ApiFlash             ApiFlashConfig         `config:"apiflash"`
+	BggToken             string                 `config:"bgg_token"`
+	DiscordBotToken      string                 `config:"discord_bot_token"`
+	DiscordGuildID       string                 `config:"discord_guild_id"`
+	DiscordChannelIDs    string                 `config:"discord_channel_ids"`
+	DiscordScanLimit     int                    `config:"discord_scan_limit"`
+	AdminJWTSecret       string                 `config:"admin_jwt_secret"`
+	AdminBootstrapSecret string                 `config:"admin_bootstrap_secret"`
+	AdminTokenTTLHours   int                    `config:"admin_token_ttl_hours"`
+	FilesAPIKey          string                 `config:"files_api_key"`
+	ServusHost           string                 `config:"servus_host"`
+	ServusUser           string                 `config:"servus_user"`
+	ServusPass           string                 `config:"servus_pass"`
 }
 
 var (
@@ -68,11 +81,12 @@ func Load() error {
 	loader := confita.NewLoader(
 		flags.NewBackend(),
 		env.NewBackend(),
-		file.NewBackend("/etc/conf.d/servusrc.yml"),
+		file.NewOptionalBackend("/etc/conf.d/servusrc.yml"),
 	)
 
 	Cfg = Config{
 		FileExporterPort: ":10005",
+		PrometheusURL:    "https://prometheus.dictummortuum.com",
 	}
 
 	err := loader.Load(context.Background(), &Cfg)
@@ -80,5 +94,5 @@ func Load() error {
 		return err
 	}
 
-	return nil
+	return Cfg.applyDatabaseEnv()
 }

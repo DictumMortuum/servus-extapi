@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/DictumMortuum/servus-extapi/pkg/config"
+	"github.com/DictumMortuum/servus-extapi/pkg/middleware"
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
@@ -69,7 +70,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	r := gin.Default()
+	r := middleware.NewRouter()
 	r.GET("/version", Version)
 	r.GET("/metrics", gin.WrapF(Metrics()))
 	r.GET("/readiness", gin.WrapF(readinessHandler()))

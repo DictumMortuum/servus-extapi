@@ -1,0 +1,145 @@
+{{- if .Values.crawler.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "wayback.fullname" . }}
+  labels:
+    {{- include "wayback.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.crawler.schedule | quote }}
+  concurrencyPolicy: {{ .Values.crawler.concurrencyPolicy }}
+  successfulJobsHistoryLimit: {{ .Values.crawler.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.crawler.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: {{ .Values.crawler.backoffLimit }}
+      activeDeadlineSeconds: {{ .Values.crawler.jobTimeoutSeconds }}
+      template:
+        metadata:
+          {{- with .Values.podAnnotations }}
+          annotations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          labels:
+            {{- include "wayback.labels" . | nindent 12 }}
+            {{- with .Values.podLabels }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+        spec:
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          serviceAccountName: {{ include "wayback.serviceAccountName" . }}
+          {{- with .Values.podSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          restartPolicy: Never
+          initContainers:
+            - name: fetch-seeds
+              image: "{{ .Values.linkding.fetchImage.repository }}:{{ .Values.linkding.fetchImage.tag }}"
+              imagePullPolicy: {{ .Values.linkding.fetchImage.pullPolicy }}
+              command: ["python3", "/config/fetch-seeds.py"]
+              env:
+                - name: LINKDING_URL
+                  value: {{ ternary .Values.linkding.url "" .Values.linkding.enabled | quote }}
+                - name: LINKDING_TAG
+                  value: {{ .Values.linkding.tag | quote }}
+                - name: SEEDS_OUT
+                  value: "/work/seeds.txt"
+                - name: SEEDS_META_OUT
+                  value: "/work/seeds-meta.json"
+                - name: FALLBACK_SEEDS_FILE
+                  value: "/config/fallback-seeds.txt"
+                {{- if .Values.linkding.enabled }}
+                - name: LINKDING_API_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.linkding.tokenSecret.name }}
+                      key: {{ .Values.linkding.tokenSecret.key }}
+                      optional: true
+                {{- end }}
+              volumeMounts:
+                - name: fetch-seeds
+                  mountPath: /config
+                  readOnly: true
+                - name: crawls
+                  mountPath: /work
+          containers:
+            - name: crawler
+              image: "{{ .Values.crawler.image.repository }}:{{ .Values.crawler.image.tag }}"
+              imagePullPolicy: {{ .Values.crawler.image.pullPolicy }}
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  if [ ! -s /crawls/seeds.txt ]; then
+                    echo "No new seeds to crawl; exiting."
+                    exit 0
+                  fi
+                  crawl \
+                    --seedFile /crawls/seeds.txt \
+                    --generateWACZ \
+                    --workers {{ .Values.crawler.workers | quote }} \
+                    --limit {{ .Values.crawler.limit | quote }} \
+                    --scopeType {{ .Values.crawler.scopeType | quote }} \
+                    --depth {{ .Values.crawler.depth | quote }}{{- range .Values.crawler.extraArgs }} {{ . | quote }}{{- end }}
+                  node /config/mark-archived.mjs
+              env:
+                - name: LINKDING_URL
+                  value: {{ ternary .Values.linkding.url "" .Values.linkding.enabled | quote }}
+                - name: LINKDING_TAG
+                  value: {{ .Values.linkding.tag | quote }}
+                - name: LINKDING_ARCHIVED_TAG
+                  value: {{ .Values.linkding.archivedTag | quote }}
+                - name: SEEDS_META_OUT
+                  value: "/crawls/seeds-meta.json"
+                {{- if .Values.linkding.enabled }}
+                - name: LINKDING_API_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.linkding.tokenSecret.name }}
+                      key: {{ .Values.linkding.tokenSecret.key }}
+                      optional: true
+                {{- end }}
+              {{- with .Values.crawler.resources }}
+              resources:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
+              {{- with .Values.securityContext }}
+              securityContext:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
+              volumeMounts:
+                - name: fetch-seeds
+                  mountPath: /config
+                  readOnly: true
+                - name: crawls
+                  mountPath: /crawls
+                - name: shm
+                  mountPath: /dev/shm
+          volumes:
+            - name: fetch-seeds
+              configMap:
+                name: {{ include "wayback.fullname" . }}-fetch-seeds
+            - name: crawls
+              persistentVolumeClaim:
+                claimName: {{ .Values.storage.claimName }}
+            - name: shm
+              emptyDir:
+                medium: Memory
+                sizeLimit: {{ .Values.crawler.shmSizeLimit }}
+          {{- with .Values.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.affinity }}
+          affinity:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+{{- end }}

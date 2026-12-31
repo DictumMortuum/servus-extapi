@@ -1,0 +1,154 @@
+replicaCount: 1
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: false
+  automount: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+podSecurityContext: {}
+securityContext: {}
+
+# Captured archives (WACZ files) live on NFS, like ArchiveBox did.
+# The PV/PVC are defined in charts/default-nfs (wayback-pv.yaml / wayback-pvc.yaml).
+# NOTE: the /volume1/wayback directory must exist on the NAS (see charts/default-nfs/values.yaml).
+storage:
+  claimName: pvc-nfs-wayback
+
+# ---------------------------------------------------------------------------
+# Crawler: Browsertrix Crawler running as a CronJob.
+# Ephemeral - no always-on footprint. An initContainer first harvests seed
+# URLs from Linkding (see linkding.* below) into seeds.txt on the claim;
+# the crawler then runs with --seedFile. Each run writes a new timestamped
+# collection to <claim>/collections/<timestamp>/<name>.wacz, so runs never
+# overwrite each other.
+# Trigger an extra crawl manually with:
+#   kubectl create job --from=cronjob/<release-name> crawl-<name>
+# ---------------------------------------------------------------------------
+crawler:
+  enabled: true
+  image:
+    repository: webrecorder/browsertrix-crawler
+    tag: "1.15.6"
+    pullPolicy: IfNotPresent
+  # Mondays 04:00 (cluster-local time)
+  schedule: "0 4 * * 1"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  backoffLimit: 0
+  # Kill a run (and its Chromium) after 3h no matter what.
+  jobTimeoutSeconds: 10800
+  workers: 1
+  # Global page cap across all seeds in one run (safety valve).
+  limit: 1000
+  # "prefix": bookmark a site root (https://example.com/) to crawl the whole
+  # site, or a specific page (https://example.com/post) to capture just that
+  # page and anything under its URL prefix. Other choices: page, host, domain.
+  scopeType: "prefix"
+  # -1 = unlimited depth within scope (still bounded by limit above).
+  depth: -1
+  # Extra CLI args appended after the built-in ones.
+  # e.g. ["--text"] to also extract page text to pages.jsonl.
+  extraArgs: []
+  # Chromium needs a big /dev/shm inside the crawl pod.
+  shmSizeLimit: 2Gi
+  resources:
+    limits:
+      cpu: "2"
+      memory: 4Gi
+    requests:
+      cpu: 500m
+      memory: 2Gi
+
+# ---------------------------------------------------------------------------
+# Seeds come from Linkding: bookmark a site there and tag it, and the next
+# crawl picks it up. No chart edits needed to add/remove sites.
+#
+# One-time setup:
+#   1. In Linkding: Settings -> API token (generate/copy your token).
+#   2. Add it to the sops-encrypted secrets (key linkding.api_token), e.g.:
+#        sops set secrets.yaml '["linkding"]["api_token"]' '"YOUR_TOKEN"'
+#      charts/default-secrets maps this to the `secrets` Secret key
+#      `linkding-api-token`, which the CronJob reads (optional: if the key
+#      is absent the job falls back to fallbackSeeds below instead of
+#      failing to start).
+#   3. Sync default-secrets. Done - bookmark with the tag below.
+# ---------------------------------------------------------------------------
+linkding:
+  enabled: true
+  url: "https://linkding.dictummortuum.com"
+  # Only bookmarks carrying this tag are archived. Empty string = all bookmarks.
+  tag: "wayback"
+  # After a successful crawl, the bookmark's `tag` is swapped to this tag in
+  # Linkding so it is frozen in time and not re-crawled on future runs.
+  archivedTag: "wayback-archived"
+  # Used only when Linkding is disabled/unreachable/returns no matches.
+  fallbackSeeds: []
+  tokenSecret:
+    name: secrets
+    key: linkding-api-token
+  # Stdlib-only Python used by the seed-fetch initContainer (no pip needed).
+  fetchImage:
+    repository: python
+    tag: "3-alpine"
+    pullPolicy: IfNotPresent
+
+# ---------------------------------------------------------------------------
+# Replay: static ReplayWeb.page site.
+# An initContainer downloads the pinned npm build (ui.js/sw.js from jsDelivr)
+# into an emptyDir; nginx-unprivileged then serves it plus the WACZ files
+# straight off the NFS claim (read-only, with directory listing at /crawls/).
+# Requires HTTPS (service workers) - provided by the ingress TLS below.
+# ---------------------------------------------------------------------------
+replay:
+  enabled: true
+  # replaywebpage npm version, see https://www.npmjs.com/package/replaywebpage
+  version: "2.5.8"
+  image:
+    repository: nginxinc/nginx-unprivileged
+    tag: "1.31-alpine"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+  resources:
+    limits:
+      cpu: 250m
+      memory: 256Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+httpRoute:
+  enabled: false
+
+ingress:
+  enabled: true
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: WaybackMachine
+    gethomepage.dev/group: Media
+    gethomepage.dev/icon: nginx
+    gethomepage.dev/name: Wayback
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=wayback"
+  tls:
+    - secretName: wayback-tls
+      hosts:
+        - "wayback.dictummortuum.com"
+  hosts:
+    - host: wayback.dictummortuum.com
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

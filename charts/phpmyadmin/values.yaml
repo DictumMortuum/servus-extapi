@@ -1,0 +1,51 @@
+replicaCount: 1
+
+image:
+  repository: phpmyadmin
+  tag: "5.2.3"
+  pullPolicy: IfNotPresent
+
+# The database host and port come from the db-config ConfigMap
+# (charts/default-config).
+# Credentials are entered in the login form, not stored here.
+env:
+  PMA_ABSOLUTE_URI: "https://pma.dictummortuum.com/"
+  UPLOAD_LIMIT: "64M"
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+ingress:
+  enabled: true
+  className: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "64m"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Database
+    gethomepage.dev/group: Tech
+    gethomepage.dev/icon: phpmyadmin.svg
+    gethomepage.dev/name: phpMyAdmin
+  tls:
+    - secretName: phpmyadmin-tls
+      hosts:
+        - pma.dictummortuum.com
+  hosts:
+    - host: pma.dictummortuum.com
+      paths:
+        - path: /
+          pathType: Prefix

@@ -78,6 +78,8 @@ ingress:
 secrets:
   username: ref+sops://secrets.yaml#/pia/username
   password: ref+sops://secrets.yaml#/pia/password
+  socksUser: ref+sops://secrets.yaml#/delugevpn/socks_user
+  socksPass: ref+sops://secrets.yaml#/delugevpn/socks_pass
 
 resources:
   limits:

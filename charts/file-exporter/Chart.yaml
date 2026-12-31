@@ -1,0 +1,6 @@
+apiVersion: v2
+name: file-exporter
+description: Prometheus exporter for the output of servus-deco and servus-people
+type: application
+version: 0.1.0
+appVersion: "v0.0.9"

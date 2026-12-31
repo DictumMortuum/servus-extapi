@@ -5,6 +5,8 @@ repositories:
     url: https://metallb.github.io/metallb
   - name: prometheus-community
     url: https://prometheus-community.github.io/helm-charts
+  - name: headlamp
+    url: https://kubernetes-sigs.github.io/headlamp/
   # - name: descheduler
   #   url: https://kubernetes-sigs.github.io/descheduler/
 ---
@@ -26,9 +28,22 @@ releases:
   - name: prometheus-stack
     chart: prometheus-community/kube-prometheus-stack
     namespace: prometheus-system
-    version: 96.5.0
+    version: 96.9.4
     values:
       - ./charts/prometheus/values.yaml
+
+  - name: prometheus-scrapes
+    chart: ./charts/prometheus-scrapes
+    namespace: prometheus-system
+    values:
+      - ./charts/prometheus-scrapes/values.yaml
+
+  - name: headlamp
+    chart: headlamp/headlamp
+    namespace: headlamp-system
+    version: 0.47.0
+    values:
+      - ./charts/headlamp/values.yaml
 
   # - name: descheduler
   #   chart: descheduler/descheduler

@@ -98,10 +98,16 @@ spec:
               value: "yes"
             - name: "ENABLE_SOCKS"
               value: "yes"
-            - name: "SOCKS_USER"
-              value: "admin"
-            - name: "SOCKS_PASS"
-              value: "socks"
+            - name: SOCKS_USER
+              valueFrom:
+                secretKeyRef:
+                  name: pia
+                  key: socks_user
+            - name: SOCKS_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: pia
+                  key: socks_pass
             - name: "NAME_SERVERS"
               value: "{{ .Values.env.NAME_SERVERS }}"
             - name: "DEBUG"

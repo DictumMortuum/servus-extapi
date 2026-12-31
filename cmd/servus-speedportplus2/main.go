@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/DictumMortuum/servus-extapi/pkg/config"
+	"github.com/DictumMortuum/servus-extapi/pkg/middleware"
 	"github.com/DictumMortuum/servus-extapi/pkg/model"
 	"github.com/DictumMortuum/servus-extapi/pkg/prometheus"
 	"github.com/DictumMortuum/servus-extapi/pkg/util"
@@ -110,7 +111,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	r := gin.Default()
+	r := middleware.NewRouter()
 	r.GET("/version", Version)
 	r.GET("/metrics", gin.WrapF(prometheus.Metrics(getStats)))
 	r.GET("/readiness", gin.WrapF(prometheus.ReadinessHandler()))

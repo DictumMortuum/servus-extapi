@@ -5,14 +5,13 @@ repositories:
     url: https://charts.bitnami.com/bitnami
   - name: nicholaswilde
     url: https://nicholaswilde.github.io/helm-charts
-  - name: stirling-pdf
-    url: https://stirling-tools.github.io/Stirling-PDF-chart
   - name: pascaliske
     url: https://charts.pascaliske.dev
   - name: gabe565
     url: https://charts.gabe565.com
   - name: immich
-    url: https://immich-app.github.io/immich-charts
+    url: ghcr.io/immich-app/immich-charts
+    oci: true
   - name: project-zot
     url: https://zotregistry.dev/helm-charts
 ---
@@ -21,6 +20,11 @@ releases:
     chart: ./charts/default-secrets
     values:
       - ./charts/default-secrets/values.yaml
+
+  - name: default-config
+    chart: ./charts/default-config
+    values:
+      - ./charts/default-config/values.yaml
 
   - name: default-ingress
     chart: ./charts/default-ingress
@@ -31,6 +35,11 @@ releases:
     chart: ./charts/default-nfs
     values:
       - ./charts/default-nfs/values.yaml
+
+  - name: redis
+    chart: ./charts/redis
+    values:
+      - ./charts/redis/values.yaml
 
   - name: servus-player
     chart: ./charts/servus-player
@@ -60,11 +69,6 @@ releases:
     chart: jameswynn/homepage
     values:
       - ./charts/homepage/values.yaml
-
-  # - name: stirling-pdf
-  #   chart: stirling-pdf/stirling-pdf-chart
-  #   values:
-  #     - ./charts/stirling-pdf/values.yaml
 
   - name: minio
     chart: bitnami/minio
@@ -97,21 +101,21 @@ releases:
     values:
       - ./charts/phpldapadmin/values.yaml
 
-  # - name: lldap
-  #   chart: ./charts/lldap
-  #   values:
-  #     - ./charts/lldap/values.yaml
+  - name: phpmyadmin
+    chart: ./charts/phpmyadmin
+    values:
+      - ./charts/phpmyadmin/values.yaml
 
   - name: immich
     chart: immich/immich
-    version: 0.10.3
+    version: 0.14.0
     values:
       - ./charts/immich/values.yaml
 
-  - name: archivebox
-    chart: ./charts/archivebox
+  - name: wayback
+    chart: ./charts/wayback
     values:
-      - ./charts/archivebox/values.yaml
+      - ./charts/wayback/values.yaml
 
   - name: stash
     chart: ./charts/stash-chart
@@ -128,3 +132,18 @@ releases:
     version: 0.2.2
     values:
       - ./charts/zot/values.yaml
+
+  - name: gitea
+    chart: ./charts/gitea
+    values:
+      - ./charts/gitea/values.yaml
+
+  - name: asterisk
+    chart: ./charts/asterisk
+    values:
+      - ./charts/asterisk/values.yaml
+
+  - name: db-backup
+    chart: ./charts/db-backup
+    values:
+      - ./charts/db-backup/values.yaml

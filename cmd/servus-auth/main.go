@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/DictumMortuum/servus-extapi/pkg/config"
+	"github.com/DictumMortuum/servus-extapi/pkg/middleware"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/supertokens/supertokens-golang/recipe/emailpassword"
@@ -34,7 +35,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	r := gin.Default()
+	r := middleware.NewRouter()
 
 	r.Use(cors.New(cors.Config{
 		AllowOrigins: Origins,

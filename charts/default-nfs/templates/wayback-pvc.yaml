@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-nfs-wayback
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: {{ .Values.wayback.size | default "100Gi" }}
+  storageClassName: nfs-static
+  volumeName: pv-nfs-wayback

@@ -1,3 +1,6 @@
+image:
+  tag: v2.11.0
+
 config:
   settingsString: |
     layout:
@@ -23,10 +26,6 @@ config:
           icon: synology.svg
           href: https://synology.dictummortuum.com
           description: NAS
-      - Admin:
-          icon: google-admin.svg
-          href: https://admin.dictummortuum.com
-          description: Admin panel
       - Brother:
           icon: brother.svg
           href: http://typographus.dictummortuum.com/general/status.html
@@ -41,26 +40,6 @@ config:
           icon: ubiquiti.svg
           href: https://router.dictummortuum.com
           description: Router
-      - phpMyAdmin:
-          icon: phpmyadmin.svg
-          href: https://db.dictummortuum.com
-          description: Database
-      - phpLDAPAdmin:
-          icon: phpldapadmin.png
-          href: https://satellite.dictummortuum.com/phpldapadmin/
-          description: LDAP
-      - Gitea:
-          icon: gitea.svg
-          href: https://git.dictummortuum.com/
-          description: Git server
-      - Portainer:
-          icon: portainer.svg
-          href: http://sol.dictummortuum.com:9000/
-          description: Docker manager
-      - Cyberchef:
-          icon: cyberchef.svg
-          href: https://cyberchef.dictummortuum.com/
-          description: Swiss Army Knife
 
   bookmarks:
     - Social:

@@ -24,3 +24,6 @@ controller:
     parameters: {}
   ingressClass: k8s.io/nginx-internal
   electionID: ingress-nginx-internal
+
+tcp:
+  22: "default/gitea:2222"

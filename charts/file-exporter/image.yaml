@@ -1,0 +1,8 @@
+image:
+  pullPolicy: IfNotPresent
+  tag: registry.dictummortuum.com/github.com/dictummortuum/servus-extapi/cmd/file-exporter@sha256:cb7173863faae1376e398c0ffbe1cd31e780af3456ca7066d3e7409cb6325163
+  deco: registry.dictummortuum.com/github.com/dictummortuum/servus-extapi/cmd/servus-deco@sha256:da48d22cdccb6792d114e830a0fd02d053c7fa16b2237bd5a611566839171bcc
+  people: registry.dictummortuum.com/github.com/dictummortuum/servus-extapi/cmd/servus-people@sha256:4a3fc8198adfefc20f42a08d79adcf6bcacac243da7611db93cf38d96a3f884c
+imagePullSecrets: []
+
+---

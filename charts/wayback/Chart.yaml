@@ -1,0 +1,6 @@
+apiVersion: v2
+name: wayback
+description: Lightweight personal Wayback - Browsertrix Crawler CronJob capturing to WACZ on NFS, replayed by a static ReplayWeb.page site
+type: application
+version: 0.1.0
+appVersion: "2.5.8"

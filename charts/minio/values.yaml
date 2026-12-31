@@ -20,7 +20,7 @@ console:
       gethomepage.dev/pod-selector: "app.kubernetes.io/name=minio"
 
 auth:
-  rootUser: admin
+  rootUser: ref+sops://secrets.yaml#/minio/user
   rootPassword: ref+sops://secrets.yaml#/minio/password
 
 metrics:

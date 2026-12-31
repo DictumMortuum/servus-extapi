@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "wayback.fullname" . }}-index
+  labels:
+    {{- include "wayback.labels" . | nindent 4 }}
+data:
+  index.html: |
+    <!doctype html>
+    <html class="no-overflow">
+      <head>
+        <title>Wayback</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script src="./ui.js"></script>
+        <style>
+          html, body { margin: 0; height: 100%; }
+          #picker {
+            display: flex; align-items: center; gap: 0.5em;
+            padding: 0.3em 0.6em; font: 13px sans-serif;
+            background: #222; color: #eee;
+          }
+          #picker a { color: #9cf; }
+          replay-app-main { display: block; height: calc(100% - 34px); }
+        </style>
+      </head>
+      <body>
+        <div id="picker">
+          <label for="waczSelect">Archived crawl:</label>
+          <select id="waczSelect"><option value="">(select a crawl…)</option></select>
+          <a href="/crawls/collections/">browse raw files</a>
+        </div>
+        <replay-app-main></replay-app-main>
+        <script>
+          // Populate the crawl picker from the /crawls/ directory listing
+          // (nginx autoindex). Choosing one reloads the app with ?source=,
+          // which ReplayWeb.page picks up and starts replaying from.
+          async function listHrefs(dir) {
+            var resp = await fetch(dir);
+            if (!resp.ok) return [];
+            var doc = new DOMParser().parseFromString(await resp.text(), "text/html");
+            return Array.prototype.map.call(doc.querySelectorAll("a"), function (a) {
+              return a.getAttribute("href");
+            }).filter(function (h) {
+              return h && h !== "../" && h.indexOf("?") !== 0 && h.indexOf("/") !== 0;
+            });
+          }
+          (async function () {
+            var sel = document.getElementById("waczSelect");
+            var params = new URLSearchParams(window.location.search);
+            var currentSource = params.get("source") || "";
+            try {
+              var colls = (await listHrefs("/crawls/collections/")).sort().reverse();
+              var waczUrls = [];
+              for (var i = 0; i < colls.length; i++) {
+                if (colls[i].slice(-1) !== "/") continue;
+                var files = await listHrefs("/crawls/collections/" + colls[i]);
+                for (var j = 0; j < files.length; j++) {
+                  if (files[j].slice(-5) !== ".wacz") continue;
+                  var fullUrl = window.location.origin + "/crawls/collections/" + colls[i] + files[j];
+                  waczUrls.push(fullUrl);
+                  var opt = document.createElement("option");
+                  opt.value = fullUrl;
+                  opt.textContent = colls[i] + files[j];
+                  if (fullUrl === currentSource) opt.selected = true;
+                  sel.appendChild(opt);
+                }
+              }
+              sel.addEventListener("change", function () {
+                if (sel.value) {
+                  window.location.search = "?source=" + encodeURIComponent(sel.value);
+                }
+              });
+              if (!currentSource && waczUrls.length > 0) {
+                window.location.replace("?source=" + encodeURIComponent(waczUrls[0]));
+              }
+            } catch (e) {
+              document.getElementById("picker").style.display = "none";
+            }
+          })();
+        </script>
+      </body>
+    </html>

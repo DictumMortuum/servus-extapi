@@ -1,0 +1,95 @@
+image:
+  repository: andrius/asterisk
+  tag: "20.22.0-alpine"
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Recommended for SIP/RTP to avoid double-NAT and kube-proxy UDP port translation.
+# Pin to a specific node with nodeSelector so router firewall/NAT rules stay predictable.
+hostNetwork: true
+
+# Optional: map Nova's internal SIP hosts directly if CoreDNS/router DNS
+# does not forward nova.gr / forthnet.gr to 10.24.52.11.
+hostAliases:
+  # Asterisk looks up its own hostname on every call.
+  - ip: "192.168.1.2"
+    hostnames:
+      - "jupiter"
+  - ip: "10.50.131.150"
+    hostnames:
+      - "byod.nova.gr"
+  - ip: "10.50.131.206"
+    hostnames:
+      - "sip-voice.forthnet.gr"
+
+# Optional: override pod DNS (e.g. to query Nova's 10.24.52.11 directly).
+dnsConfig: {}
+
+sip:
+  port: 5060
+  rtpStart: 10000
+  rtpEnd: 10100
+  userAgent: "Asterisk"
+  # DSCP marks. Unmarked packets through the router lost about 2% in tests; ef lost none.
+  tosAudio: ef
+  tosSignaling: cs3
+  # Networks that are NOT behind the voice NAT: LAN, ZeroTier, pods.
+  # Never add 10.0.0.0/8 here: it would include Nova's SIP servers (10.50.0.0/16).
+  localNets:
+    - "192.168.1.0/24"
+    - "10.144.0.0/16"
+    - "10.244.0.0/16"
+  # Leave empty: the router's SIP helper (nf_nat_sip) rewrites our LAN address to
+  # its current voice address. Setting the voice address here (10.126.2.0 on
+  # 2026-12-24) is suspected of making the helper keep Nova's audio on the router,
+  # which gave intermittent silent calls. Only set it if the helper is disabled.
+  externalAddress: ""
+
+# Nova Greece BYOD VoIP trunk (chan_pjsip).
+# Settings ported from the FreePBX trunk on sol.
+nova:
+  enabled: true
+  server: "byod.nova.gr"
+  port: 5060
+  # The username is the landline number with the 30 country code. It is also
+  # used as the outbound caller ID.
+  username: ref+sops://secrets.yaml#/asterisk/nova_username
+  password: ref+sops://secrets.yaml#/asterisk/nova_password
+  # G.711 only: gsm and g726 sound worse and would need transcoding.
+  codecs: "alaw,ulaw"
+
+# Internal SIP extensions (softphones, ATAs, desk phones).
+extensions:
+  - number: "101"
+    name: "Phone 101"
+    password: "CHANGE_ME"
+  - number: "102"
+    name: "Phone 102"
+    password: "CHANGE_ME_102"
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 5060
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  # No CPU limit: throttling pauses the audio.
+  limits:
+    memory: 256Mi
+
+# Name the phones register to. The target must be the LAN IP of the node below.
+dns:
+  enabled: true
+  hostname: pbx.dictummortuum.com
+  target: "192.168.1.2"
+  ingressClassName: nginx-internal
+
+nodeSelector:
+  kubernetes.io/hostname: jupiter
+tolerations: []
+affinity: {}

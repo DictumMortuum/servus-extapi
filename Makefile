@@ -49,6 +49,16 @@ update-version-%: package-%
 deploy-%: update-version-% $(OUTPUT_DIR)/%.values.yaml
 	helm upgrade --install $* ./charts/$* -f charts/$*/image.yaml
 
+# The file-exporter chart also runs servus-deco and servus-people.
+$(OUTPUT_DIR)/file-exporter.values.yaml: Makefile
+	@yq -n '.image.pullPolicy = "IfNotPresent"' > $@
+	@yq -i '.image.tag = "ko://github.com/DictumMortuum/servus-extapi/cmd/file-exporter"' $@
+	@yq -i '.image.deco = "ko://github.com/DictumMortuum/servus-extapi/cmd/servus-deco"' $@
+	@yq -i '.image.people = "ko://github.com/DictumMortuum/servus-extapi/cmd/servus-people"' $@
+	@yq -i '.imagePullSecrets = []' $@
+
+package-file-exporter: $(OUTPUT_DIR)/file-exporter.values.yaml
+
 $(OUTPUT_DIR)/%.values.yaml:
 	@yq -n '.image.pullPolicy = "IfNotPresent"' > $@
 	@yq -i '.image.tag = "ko://github.com/DictumMortuum/servus-extapi/cmd/$*"' $@

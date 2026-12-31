@@ -1,11 +1,15 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: autoindex-config
+  name: {{ .Values.configMapName }}
 data:
   nginx.conf: |
     events {}
     http {
+        {{- if .Values.mimeTypes }}
+        include /etc/nginx/mime.types;
+        default_type application/octet-stream;
+        {{- end }}
         server {
             listen 80;
             server_name _;

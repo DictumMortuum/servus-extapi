@@ -1,0 +1,133 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "file-exporter.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # Two pods would both log in to the Deco.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "file-exporter.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+      labels:
+        {{- include "file-exporter.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: file-exporter
+          image: "{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: GIN_MODE
+              value: release
+            - name: FILE
+              value: ":{{ .Values.service.port }}"
+            - name: FOLDER
+              value: /analytics/metrics
+          livenessProbe:
+            httpGet:
+              path: /liveness
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /readiness
+              port: http
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: analytics
+              mountPath: /analytics
+        - name: deco
+          image: "{{ .Values.image.deco }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              {{- include "file-exporter.collect" . | nindent 14 }}
+          envFrom:
+            - configMapRef:
+                name: db-config
+          env:
+            - name: COLLECTOR
+              value: servus-deco
+            - name: INTERVAL
+              value: {{ .Values.collectors.deco.intervalSeconds | quote }}
+            - name: HOST
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: deco-host
+            - name: PASS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: deco-pass
+            {{- include "file-exporter.dbEnv" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.collectorResources | nindent 12 }}
+          volumeMounts:
+            - name: analytics
+              mountPath: /analytics
+        - name: people
+          image: "{{ .Values.image.people }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              {{- include "file-exporter.collect" . | nindent 14 }}
+          envFrom:
+            - configMapRef:
+                name: db-config
+          env:
+            - name: COLLECTOR
+              value: servus-people
+            - name: INTERVAL
+              value: {{ .Values.collectors.people.intervalSeconds | quote }}
+            - name: PROMETHEUS_URL
+              value: {{ .Values.collectors.people.prometheusUrl | quote }}
+            {{- include "file-exporter.dbEnv" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.collectorResources | nindent 12 }}
+          volumeMounts:
+            - name: analytics
+              mountPath: /analytics
+      volumes:
+        - name: analytics
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

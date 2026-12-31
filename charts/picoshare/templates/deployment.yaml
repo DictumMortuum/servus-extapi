@@ -62,7 +62,10 @@ spec:
           {{- end }}
           env:
             - name: PS_SHARED_SECRET
-              value: {{ .Values.secrets.PS_SHARED_SECRET }}
+              valueFrom:
+                secretKeyRef:
+                  name: picoshare-secrets
+                  key: shared_secret
       {{- with .Values.volumes }}
       volumes:
         {{- toYaml . | nindent 8 }}

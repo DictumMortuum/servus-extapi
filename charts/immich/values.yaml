@@ -1,4 +1,14 @@
 server:
+  controllers:
+    main:
+      containers:
+        main:
+          env:
+            DB_URL:
+              valueFrom:
+                secretKeyRef:
+                  name: secrets
+                  key: pg-immich
   ingress:
     main:
       enabled: true
@@ -6,6 +16,12 @@ server:
       annotations:
         nginx.ingress.kubernetes.io/proxy-body-size: "0"
         cert-manager.io/cluster-issuer: letsencrypt-prod
+        gethomepage.dev/description: Photos
+        gethomepage.dev/enabled: "true"
+        gethomepage.dev/group: Media
+        gethomepage.dev/icon: immich
+        gethomepage.dev/name: Immich
+        gethomepage.dev/pod-selector: app.kubernetes.io/instance=immich,app.kubernetes.io/name=server
       hosts:
         - host: photos.dictummortuum.com
           paths:
@@ -21,18 +37,16 @@ controllers:
     containers:
       main:
         image:
-          tag: v2.0.0
+          tag: v4.0.1
         env:
           REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
           IMMICH_MACHINE_LEARNING_URL: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
-          DB_URL: ref+sops://secrets.yaml#/postgres/immich
 
 machine-learning:
   enabled: true
   persistence:
     cache:
       enabled: true
-      size: 2Gi
 
 valkey:
   enabled: true
@@ -59,7 +73,7 @@ immich:
       acceptedAudioCodecs:
       - aac
       - mp3
-      - libopus
+      - opus
       acceptedContainers:
       - mov
       - ogg

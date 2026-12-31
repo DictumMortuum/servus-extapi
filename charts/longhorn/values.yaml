@@ -1,5 +1,8 @@
 defaultSettings:
-  defaultReplicaCount: "1"
+  defaultReplicaCount: "2"
+
+persistence:
+  defaultClassReplicaCount: 2
 
 metrics:
   serviceMonitor:

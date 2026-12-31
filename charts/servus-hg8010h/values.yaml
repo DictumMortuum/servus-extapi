@@ -70,17 +70,9 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
-volumeMounts:
-  - mountPath: /etc/conf.d/
-    name: servus-conf
+volumeMounts: []
 
-volumes:
-  - name: servus-conf
-    secret:
-      secretName: servusrc
-      items:
-        - key: servus-conf
-          path: servusrc.yml
+volumes: []
 
 metrics:
   serviceMonitor:

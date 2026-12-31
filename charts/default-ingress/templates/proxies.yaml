@@ -1,0 +1,74 @@
+{{- /*
+Proxies hostnames to services running on machines outside the cluster.
+Each entry in .Values.proxies renders a Service, an EndpointSlice and an Ingress.
+*/ -}}
+{{- range $name, $proxy := .Values.proxies }}
+{{- $ip := required (printf "proxies.%s.upstream must be a key of .Values.upstreams" $name) (get $.Values.upstreams (required (printf "proxies.%s.upstream is required" $name) $proxy.upstream)) }}
+{{- $host := required (printf "proxies.%s.host is required" $name) $proxy.host }}
+{{- $port := required (printf "proxies.%s.port is required" $name) $proxy.port }}
+{{- $annotations := merge (dict) ($proxy.annotations | default dict) $.Values.proxyDefaults.annotations }}
+{{- if eq ($proxy.scheme | default "http") "https" }}
+{{- $_ := set $annotations "nginx.ingress.kubernetes.io/backend-protocol" "HTTPS" }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+spec:
+  ports:
+    - name: web
+      port: {{ $port }}
+      targetPort: {{ $port }}
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: {{ $name }}
+  labels:
+    kubernetes.io/service-name: {{ $name }}
+    endpointslice.kubernetes.io/managed-by: helm
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+addressType: IPv4
+ports:
+  - name: web
+    port: {{ $port }}
+    protocol: TCP
+endpoints:
+  - addresses:
+      - {{ $ip | quote }}
+    conditions:
+      ready: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+  annotations:
+    {{- toYaml $annotations | nindent 4 }}
+spec:
+  ingressClassName: {{ $proxy.className | default $.Values.proxyDefaults.className }}
+  tls:
+    - hosts:
+        - {{ $host | quote }}
+      secretName: {{ $proxy.tlsSecret | default (printf "%s-tls" $name) }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: {{ $name }}
+                port:
+                  number: {{ $port }}
+{{- end }}

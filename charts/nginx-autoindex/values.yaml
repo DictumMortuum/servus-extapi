@@ -9,6 +9,11 @@ imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
 
+# Must be unique per release and match the config volume below.
+configMapName: autoindex-config
+# Serve files with their real content type instead of text/plain.
+mimeTypes: false
+
 env:
   PUID: "1986"
   PGID: "1986"

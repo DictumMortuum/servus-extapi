@@ -70,7 +70,7 @@ func main() {
 	}
 
 	client, err := api.NewClient(api.Config{
-		Address: "https://prometheus.dictummortuum.com",
+		Address: config.Cfg.PrometheusURL,
 	})
 	if err != nil {
 		log.Fatalf("Error creating client: %v\n", err)
@@ -80,7 +80,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	result, _, err := v1api.Query(ctx, "deco_client{type='phone'}", time.Now(), v1.WithTimeout(5*time.Second))
+	result, _, err := v1api.Query(ctx, "deco_client{type=~\"phone|Mobile\"}", time.Now(), v1.WithTimeout(5*time.Second))
 	if err != nil {
 		log.Fatalf("Error querying Prometheus: %v\n", err)
 	}

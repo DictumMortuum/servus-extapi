@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "wayback.fullname" . }}
+  labels:
+    {{- include "wayback.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.replay.service.type }}
+  ports:
+    - port: {{ .Values.replay.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "wayback.selectorLabels" . | nindent 4 }}

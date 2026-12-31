@@ -1,0 +1,17 @@
+{{- if .Values.service.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "asterisk.fullname" . }}
+  labels:
+    {{- include "asterisk.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: sip-udp
+      port: {{ .Values.service.port }}
+      targetPort: sip-udp
+      protocol: UDP
+  selector:
+    {{- include "asterisk.selectorLabels" . | nindent 4 }}
+{{- end }}

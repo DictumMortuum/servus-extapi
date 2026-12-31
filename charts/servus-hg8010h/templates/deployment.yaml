@@ -62,11 +62,20 @@ spec:
           {{- end }}
           env:
             - name: SERVUS_HOST
-              value: {{ .Values.secrets.host }}
+              valueFrom:
+                secretKeyRef:
+                  name: hg8010h-secrets
+                  key: host
             - name: SERVUS_USER
-              value: {{ .Values.secrets.user }}
+              valueFrom:
+                secretKeyRef:
+                  name: hg8010h-secrets
+                  key: user
             - name: SERVUS_PASS
-              value: {{ .Values.secrets.pass }}
+              valueFrom:
+                secretKeyRef:
+                  name: hg8010h-secrets
+                  key: pass
       {{- with .Values.volumes }}
       volumes:
         {{- toYaml . | nindent 8 }}

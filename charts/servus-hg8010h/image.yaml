@@ -1,6 +1,6 @@
 image:
   pullPolicy: IfNotPresent
-  tag: registry.dictummortuum.com/github.com/dictummortuum/servus-extapi/cmd/servus-hg8010h@sha256:757d6b29b5e7842e47046f91a4cca746f280da82921dbdc77390292d3a8f9a7b
+  tag: registry.dictummortuum.com/github.com/dictummortuum/servus-extapi/cmd/servus-hg8010h@sha256:35e78531fbb1dae160d035166d870d0f443ccbbcc7be486b23b7875a0a5c885d
 imagePullSecrets: []
 
 ---

@@ -1,0 +1,43 @@
+releaseLabel: prometheus-stack
+scrapeInterval: 60s
+
+scrapeConfigs:
+  - name: sol-edgerouter
+    jobName: edgerouter
+    targets:
+      - "192.168.1.1:9191"
+      - "192.168.1.1:9100"
+
+  - name: sol-navidrome
+    jobName: navidrome
+    targets:
+      - "music.dictummortuum.com"
+
+  - name: sol-node-exporters
+    jobName: prometheus
+    targets:
+      - "sol.dictummortuum.com:9100"
+      - "satellite.dictummortuum.com:9100"
+      - "synology.dictummortuum.com:9100"
+      - "machina.dictummortuum.com:9100"
+      - "lux.dictummortuum.com:9100"
+      - "jupiter.dictummortuum.com:9100"
+
+  - name: sol-server-temperature
+    jobName: server_temperature
+    targets:
+      - "sol.dictummortuum.com:9100"
+      - "satellite.dictummortuum.com:9100"
+      - "synology.dictummortuum.com:9100"
+      - "jupiter.dictummortuum.com:9100"
+
+  - name: sol-pc-temperature
+    jobName: pc_temperature
+    targets:
+      - "machina.dictummortuum.com:9100"
+      - "lux.dictummortuum.com:9100"
+
+  - name: sol-pihole
+    jobName: pihole
+    targets:
+      - "sol.dictummortuum.com:9617"

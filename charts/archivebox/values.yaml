@@ -76,3 +76,7 @@ volumes:
 nodeSelector: {}
 tolerations: []
 affinity: {}
+
+secrets:
+  username: ref+sops://secrets.yaml#/archivebox/username
+  password: ref+sops://secrets.yaml#/archivebox/password

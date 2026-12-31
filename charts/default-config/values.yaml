@@ -1,0 +1,11 @@
+# Single place to change where the applications find their databases.
+# Pods read these at startup, so restart the consumers after a change.
+# The credentials are in the "secrets" Secret (charts/default-secrets).
+database:
+  # sol's LAN IP; its hostname can resolve to the ZeroTier address.
+  host: 192.168.1.87
+  port: 3306
+  name: servus
+
+redis:
+  addr: redis:6379

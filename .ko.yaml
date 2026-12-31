@@ -1,0 +1,5 @@
+# servus-deco and servus-people run in a shell loop in the file-exporter chart,
+# so they need a base image with a shell. Everything else uses ko's default.
+baseImageOverrides:
+  github.com/DictumMortuum/servus-extapi/cmd/servus-deco: docker.io/library/alpine:3.22
+  github.com/DictumMortuum/servus-extapi/cmd/servus-people: docker.io/library/alpine:3.22

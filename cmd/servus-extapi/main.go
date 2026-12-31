@@ -16,7 +16,7 @@ import (
 
 func Version(c *gin.Context) {
 	rs := map[string]any{
-		"version": "v0.0.73",
+		"version": "v0.0.74",
 	}
 	c.AbortWithStatusJSON(200, rs)
 }
@@ -35,7 +35,7 @@ func main() {
 		return err
 	}
 
-	r := gin.Default()
+	r := middleware.NewRouter()
 	r.Use(middleware.Cors())
 	g := r.Group("/rest")
 	g.GET("/version", Version)

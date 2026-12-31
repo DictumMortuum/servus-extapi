@@ -22,28 +22,76 @@ linkding:
           backendService: linkding
           backendPort: 9090
 
-navidrome:
-  enabled: true
-  name: navidrome
+# Machines outside the cluster. IPs rather than hostnames, so that proxying
+# doesn't depend on the DNS servers that are themselves being proxied.
+upstreams:
+  sol: 192.168.1.87
+  synology: 192.168.1.100
+
+proxyDefaults:
   className: nginx-internal
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/description: Music
-    gethomepage.dev/group: Media
-    gethomepage.dev/icon: navidrome
-    gethomepage.dev/name: Navidrome
-    gethomepage.dev/pod-selector: ""
-    nginx.ingress.kubernetes.io/configuration-snippet: |
-      proxy_set_header Remote-User admin;
-  tls:
-    - secretName: music-tls
-      hosts:
-        - "music.dictummortuum.com"
-  hosts:
-    - host: music.dictummortuum.com
-      paths:
-        - path: /
-          pathType: ImplementationSpecific
-          backendService: synology
-          backendPort: 4533
+
+# Hostnames proxied to services on the upstreams above.
+#   <name>:        name of the Service, EndpointSlice and Ingress
+#     host:        public hostname (required)
+#     upstream:    key from upstreams (required)
+#     port:        port on the upstream (required)
+#     scheme:      http (default) or https
+#     tlsSecret:   defaults to <name>-tls
+#     className:   defaults to proxyDefaults.className
+#     annotations: merged over proxyDefaults.annotations
+proxies:
+  navidrome:
+    host: music.dictummortuum.com
+    upstream: synology
+    port: 4533
+    tlsSecret: music-tls
+    annotations:
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/description: Music
+      gethomepage.dev/group: Media
+      gethomepage.dev/icon: navidrome
+      gethomepage.dev/name: Navidrome
+      gethomepage.dev/pod-selector: ""
+      nginx.ingress.kubernetes.io/configuration-snippet: |
+        proxy_set_header Remote-User admin;
+
+  # The homepage entry is defined in charts/homepage/values.yaml.
+  plex:
+    host: plex.dictummortuum.com
+    upstream: synology
+    port: 32400
+    annotations:
+      # Allow phone camera uploads, stream without buffering and survive long pauses.
+      nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+      nginx.ingress.kubernetes.io/proxy-buffering: "off"
+      nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+
+  # Public through the Cloudflare tunnel, whose routes are managed in the
+  # Cloudflare dashboard. The tunnel connects to the internal controller.
+  plex2:
+    host: plex2.dictummortuum.com
+    upstream: synology
+    port: 32400
+    annotations:
+      nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+      nginx.ingress.kubernetes.io/proxy-buffering: "off"
+      nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+      # Make every client look local to Plex. The controller fills X-Real-IP and
+      # X-Forwarded-For from $remote_addr, so rewrite that through the realip module.
+      nginx.ingress.kubernetes.io/configuration-snippet: |
+        more_set_input_headers "X-Masked-IP: 192.168.1.100";
+        set_real_ip_from 0.0.0.0/0;
+        real_ip_header X-Masked-IP;
+
+  # Pi-hole web UI and API only; DNS clients keep using sol's IP on port 53.
+  pihole-sol:
+    host: dns.dictummortuum.com
+    upstream: sol
+    port: 8080

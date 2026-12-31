@@ -1,0 +1,37 @@
+# Ambient audio at stream.dictummortuum.com, layered over values.yaml.
+fullnameOverride: stream
+
+configMapName: stream-config
+mimeTypes: true
+
+ingress:
+  annotations:
+    # Unset the chart default: files are served from /, so no rewrite is needed.
+    nginx.ingress.kubernetes.io/rewrite-target: null
+  tls:
+    - secretName: stream-tls
+      hosts:
+        - stream.dictummortuum.com
+  hosts:
+    - host: stream.dictummortuum.com
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+
+volumes:
+  - name: data
+    nfs:
+      server: 192.168.1.100
+      path: /volume1/shared/stream
+      readOnly: true
+  - name: config
+    configMap:
+      name: stream-config
+
+volumeMounts:
+  - name: data
+    mountPath: /data
+    readOnly: true
+  - name: config
+    mountPath: /etc/nginx/nginx.conf
+    subPath: nginx.conf

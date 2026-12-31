@@ -1,0 +1,34 @@
+clusterRoleBinding:
+  create: true
+  # roleRef is immutable: delete the headlamp-admin ClusterRoleBinding before
+  # applying a change to this.
+  clusterRoleName: cluster-admin
+
+ingress:
+  enabled: true
+  ingressClassName: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Kubernetes UI
+    gethomepage.dev/group: Tech
+    gethomepage.dev/icon: headlamp
+    gethomepage.dev/name: Headlamp
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=headlamp"
+  hosts:
+    - host: headlamp.dictummortuum.com
+      paths:
+        - path: /
+          type: ImplementationSpecific
+  tls:
+    - secretName: headlamp-tls
+      hosts:
+        - "headlamp.dictummortuum.com"
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi

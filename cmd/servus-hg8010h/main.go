@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/DictumMortuum/servus-extapi/pkg/config"
+	"github.com/DictumMortuum/servus-extapi/pkg/middleware"
 	"github.com/DictumMortuum/servus-extapi/pkg/model"
 	"github.com/DictumMortuum/servus-extapi/pkg/prometheus"
 	"github.com/DictumMortuum/servus-extapi/pkg/telnet"
@@ -153,7 +154,7 @@ func getStats() ([]string, error) {
 
 func Version(c *gin.Context) {
 	rs := map[string]any{
-		"version": "v0.0.1",
+		"version": "v0.0.2",
 	}
 	c.AbortWithStatusJSON(200, rs)
 }
@@ -164,7 +165,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	r := gin.Default()
+	r := middleware.NewRouter()
 	r.GET("/version", Version)
 	r.GET("/metrics", gin.WrapF(prometheus.Metrics(getStats)))
 	r.GET("/readiness", gin.WrapF(prometheus.ReadinessHandler()))

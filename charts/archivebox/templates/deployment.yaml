@@ -40,6 +40,8 @@ spec:
           {{- end }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # The image listens on 5797 by default since v0.9.77.
+          args: ["server", "--init", "0.0.0.0:{{ .Values.service.port }}"]
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
@@ -61,14 +63,20 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           env:
-            - name: LISTEN_HOST
-              value: "archive.dictummortuum.com"
+            - name: BASE_URL
+              value: "https://archive.dictummortuum.com"
             - name: CSRF_TRUSTED_ORIGINS
               value: "https://archive.dictummortuum.com"
             - name: ADMIN_USERNAME
-              value: "admin"
+              valueFrom:
+                secretKeyRef:
+                  name: archivebox-secrets
+                  key: username
             - name: ADMIN_PASSWORD
-              value: "admin"
+              valueFrom:
+                secretKeyRef:
+                  name: archivebox-secrets
+                  key: password
             - name: PUID
               value: "1986"
             - name: "PGID"

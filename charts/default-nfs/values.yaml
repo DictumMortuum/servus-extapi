@@ -1,3 +1,15 @@
 nfs:
   server: 192.168.1.100
   vers: 4.1
+
+wayback:
+  size: 100Gi
+
+gitea:
+  size: 10Gi
+
+# Claimed by the Prometheus operator, see storageSpec in
+# charts/prometheus/values.yaml. Keep the sizes in sync.
+prometheus:
+  size: 20Gi
+  path: /volume1/prometheus

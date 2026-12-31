@@ -1,8 +1,17 @@
+image:
+  tag: "1.47.0"
+
 persistence:
   size: 1Gi
 
 env:
   - name: LD_SUPERUSER_NAME
-    value: admin
+    valueFrom:
+      secretKeyRef:
+        name: secrets
+        key: linkding-username
   - name: LD_SUPERUSER_PASSWORD
-    value: admin
+    valueFrom:
+      secretKeyRef:
+        name: secrets
+        key: linkding-password

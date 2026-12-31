@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "asterisk.fullname" . }}-config
+  labels:
+    {{- include "asterisk.labels" . | nindent 4 }}
+data:
+  modules.conf: |
+    [modules]
+    autoload=yes
+    noload => chan_sip.so
+    ; Unused protocols that would otherwise listen on the node's network
+    noload => chan_iax2.so
+    noload => chan_unistim.so
+    noload => pbx_dundi.so
+    noload => res_hep.so
+    noload => res_hep_pjsip.so
+    noload => res_hep_rtcp.so
+
+  rtp.conf: |
+    [general]
+    rtpstart={{ .Values.sip.rtpStart }}
+    rtpend={{ .Values.sip.rtpEnd }}
+    icesupport=yes
+
+  logger.conf: |
+    [general]
+    dateformat=%F %T
+
+    [logfiles]
+    console => notice,warning,error
+
+  extensions.conf: |
+    [general]
+    static=yes
+    writeprotect=no
+
+    ; Logs codec, packet loss and jitter for each leg when a call ends
+    [rtp-stats]
+    exten => s,1,NoOp(RTP stats ${CHANNEL(name)} codec=${CHANNEL(audionativeformat)} read=${CHANNEL(audioreadformat)} write=${CHANNEL(audiowriteformat)} ${CHANNEL(rtcp,all)})
+     same => n,Return()
+
+    [rtp-stats-callee]
+    exten => s,1,Set(CHANNEL(hangup_handler_push)=rtp-stats,s,1)
+     same => n,Return()
+
+    [internal]
+    ; Internal extension-to-extension calls
+    {{- range .Values.extensions }}
+    exten => {{ .number }},1,NoOp(Calling {{ .name }})
+     same => n,Dial(PJSIP/{{ .number }},30)
+     same => n,Hangup()
+    {{- end }}
+
+    ; Echo test
+    exten => *43,1,Answer()
+     same => n,Echo()
+     same => n,Hangup()
+
+    {{- if .Values.nova.enabled }}
+    ; Outbound calls via Nova BYOD trunk (Greek landlines, mobiles, shortcodes, international)
+    exten => _X.,1,NoOp(Outbound call to ${EXTEN} via Nova)
+     same => n,Set(CHANNEL(hangup_handler_push)=rtp-stats,s,1)
+     same => n,Set(CALLERID(num)={{ .Values.nova.username }})
+     same => n,Dial(PJSIP/${EXTEN}@nova-endpoint,60,b(rtp-stats-callee^s^1))
+     same => n,Hangup()
+
+    [from-nova]
+    ; Incoming calls from Nova BYOD ring every registered extension
+    {{- range $exten := list "_X." "s" }}
+    exten => {{ $exten }},1,NoOp(Incoming call from ${CALLERID(all)} to ${EXTEN})
+     same => n,Set(CHANNEL(hangup_handler_push)=rtp-stats,s,1)
+     same => n,Set(TARGETS=)
+    {{- range $.Values.extensions }}
+     same => n,ExecIf($["${DEVICE_STATE(PJSIP/{{ .number }})}" != "UNAVAILABLE"]?Set(TARGETS=${TARGETS}&PJSIP/{{ .number }}))
+    {{- end }}
+     same => n,GotoIf($["${TARGETS}" = ""]?nophones)
+     same => n,Dial(${TARGETS:1},45,b(rtp-stats-callee^s^1))
+     same => n,Hangup()
+     same => n(nophones),NoOp(No phones are registered)
+     same => n,Hangup(20)
+    {{- end }}
+    {{- end }}

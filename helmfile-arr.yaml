@@ -28,3 +28,8 @@ releases:
     chart: ./charts/nginx-autoindex
     values:
       - ./charts/nginx-autoindex/values.yaml
+
+  - name: stream
+    chart: ./charts/nginx-autoindex
+    values:
+      - ./charts/nginx-autoindex/stream.yaml

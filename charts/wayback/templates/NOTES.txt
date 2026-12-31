@@ -1,0 +1,25 @@
+Wayback (Browsertrix Crawler + ReplayWeb.page) installed.
+
+Seeds come from Linkding - no chart edits to add sites:
+  Bookmark a site in Linkding and tag it "{{ .Values.linkding.tag }}";
+  the next crawl archives it. A site root bookmark crawls the site
+  (scopeType prefix), a specific page bookmark captures just that page.
+
+One-time Linkding API token setup (skip if already done):
+  1. In Linkding: Settings -> API token, generate/copy your token.
+  2. Add it to the encrypted secrets:
+       sops set secrets.yaml '["linkding"]["api_token"]' '"YOUR_TOKEN"'
+     (charts/default-secrets already maps this to the `secrets` Secret
+     key `linkding-api-token`.)
+  3. Sync default-secrets, then wayback.
+  Until the token exists, set linkding.fallbackSeeds in values.yaml -
+  the crawl uses those whenever Linkding yields nothing.
+
+Start a crawl now (otherwise on schedule {{ .Values.crawler.schedule }}):
+  kubectl create job --from=cronjob/{{ include "wayback.fullname" . }} crawl-manual
+  kubectl logs -f job/crawl-manual
+
+Browse the archive:
+  https://{{ (index .Values.ingress.hosts 0).host }}/
+  Pick a crawl in the dropdown at the top, or browse raw files at /crawls/collections/
+  Each crawl is a self-contained .wacz file, replayed entirely in your browser.

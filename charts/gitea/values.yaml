@@ -1,0 +1,126 @@
+replicaCount: 1
+
+# The data volume is ReadWriteOnce and Gitea must not run twice on one database.
+strategy:
+  type: Recreate
+
+# Same version as the instance on sol; upgrade separately from the migration.
+image:
+  repository: docker.io/gitea/gitea
+  pullPolicy: IfNotPresent
+  tag: "1.23.8-rootless"
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Match Synology NFS owner (1024:100) on /volume1/shared/gitea.
+podSecurityContext:
+  runAsUser: 1024
+  runAsGroup: 100
+  runAsNonRoot: true
+  fsGroup: 100
+  fsGroupChangePolicy: OnRootMismatch
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+# Written to app.ini at startup, as GITEA__<section>__<KEY>.
+# The database host and port come from the db-config ConfigMap
+# (charts/default-config).
+config:
+  server:
+    PROTOCOL: http
+    DOMAIN: git.dictummortuum.com
+    ROOT_URL: https://git.dictummortuum.com/
+    HTTP_PORT: "3000"
+    APP_DATA_PATH: /var/lib/gitea/data
+    DISABLE_SSH: "false"
+    START_SSH_SERVER: "true"
+    SSH_DOMAIN: git.dictummortuum.com
+    SSH_PORT: "22"
+    SSH_LISTEN_PORT: "2222"
+  database:
+    DB_TYPE: mysql
+    NAME: gitea
+    USER: gitea
+  repository:
+    ROOT: /var/lib/gitea/git/repositories
+  security:
+    INSTALL_LOCK: "true"
+  oauth2:
+    ENABLED: "true"
+  cache:
+    ADAPTER: memory
+  log:
+    MODE: console
+    LEVEL: Info
+
+secrets:
+  dbPassword: ref+sops://secrets.yaml#/gitea/db_password
+  secretKey: ref+sops://secrets.yaml#/gitea/secret_key
+  internalToken: ref+sops://secrets.yaml#/gitea/internal_token
+  oauth2JwtSecret: ref+sops://secrets.yaml#/gitea/oauth2_jwt_secret
+  lfsJwtSecret: ref+sops://secrets.yaml#/gitea/lfs_jwt_secret
+
+persistence:
+  existingClaim: pvc-nfs-gitea
+
+service:
+  type: ClusterIP
+  port: 3000
+  sshPort: 2222
+
+ingress:
+  enabled: true
+  className: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Git server
+    gethomepage.dev/group: Tech
+    gethomepage.dev/icon: gitea.svg
+    gethomepage.dev/name: Gitea
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=gitea"
+  tls:
+    - secretName: gitea-tls
+      hosts:
+        - "git.dictummortuum.com"
+  hosts:
+    - host: git.dictummortuum.com
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 100m
+    memory: 256Mi
+
+livenessProbe:
+  httpGet:
+    path: /api/healthz
+    port: http
+  initialDelaySeconds: 60
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 5
+
+readinessProbe:
+  httpGet:
+    path: /api/healthz
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

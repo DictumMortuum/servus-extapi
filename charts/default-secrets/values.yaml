@@ -1,3 +1,10 @@
 secrets:
   postgres: ref+sops://secrets.yaml#/postgres/password
   pg_immich: ref+sops://secrets.yaml#/postgres/immich
+  mariadb:
+    user: ref+sops://secrets.yaml#/mariadb/user
+    password: ref+sops://secrets.yaml#/mariadb/password
+  linkding:
+    username: ref+sops://secrets.yaml#/linkding/username
+    password: ref+sops://secrets.yaml#/linkding/password
+    api_token: ref+sops://secrets.yaml#/linkding/api_token

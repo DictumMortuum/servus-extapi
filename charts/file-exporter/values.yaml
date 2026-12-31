@@ -1,0 +1,57 @@
+imagePullSecrets: []
+
+# Commands that run every intervalSeconds. Each one's output becomes a file
+# that the exporter serves on /metrics.
+collectors:
+  deco:
+    intervalSeconds: 300
+  people:
+    intervalSeconds: 300
+    # Where servus-people looks up deco_client.
+    prometheusUrl: http://prometheus-stack-kube-prom-prometheus.prometheus-system:9090
+
+secrets:
+  deco:
+    host: ref+sops://secrets.yaml#/deco/host
+    pass: ref+sops://secrets.yaml#/deco/pass
+
+service:
+  type: ClusterIP
+  port: 10005
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  limits:
+    cpu: 100m
+    memory: 128Mi
+  requests:
+    cpu: 10m
+    memory: 32Mi
+
+collectorResources:
+  limits:
+    cpu: 100m
+    memory: 64Mi
+  requests:
+    cpu: 10m
+    memory: 16Mi
+
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 60s
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

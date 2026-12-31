@@ -14,7 +14,7 @@ import (
 
 func Version(c *gin.Context) {
 	rs := map[string]any{
-		"version": "v0.0.18",
+		"version": "v0.0.19",
 	}
 	c.AbortWithStatusJSON(200, rs)
 }
@@ -33,7 +33,7 @@ func main() {
 	go queue.Cleaner(connection)
 	go Consumer(connection)
 
-	r := gin.Default()
+	r := middleware.NewRouter()
 	r.Use(middleware.Cors())
 	g := r.Group("/boardgames")
 	g.GET("/version", Version)

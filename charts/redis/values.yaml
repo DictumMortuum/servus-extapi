@@ -1,0 +1,39 @@
+# Holds caches, locks and rmq bookkeeping only, so nothing is persisted.
+# Databases: 0 servus-* cache, 1 Nextcloud, 2 rmq (servus-boardgames).
+image:
+  repository: redis
+  tag: "7.4.2-alpine"
+  pullPolicy: IfNotPresent
+
+args:
+  - --save
+  - ""
+  - --appendonly
+  - "no"
+
+service:
+  type: ClusterIP
+  port: 6379
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    memory: 256Mi
+
+exporter:
+  image:
+    repository: oliver006/redis_exporter
+    tag: "v1.100.0"
+    pullPolicy: IfNotPresent
+  port: 9121
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      memory: 64Mi
+  serviceMonitor:
+    enabled: true
+    interval: 60s
