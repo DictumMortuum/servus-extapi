@@ -27,3 +27,15 @@ metrics:
   enabled: true
   serviceMonitor:
     enabled: true
+
+global:
+  security:
+    allowInsecureImages: true
+
+resourcesPreset: "small"
+
+image:
+  repository: bitnamilegacy/minio
+
+updateStrategy:
+  type: Recreate

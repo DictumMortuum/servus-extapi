@@ -39,6 +39,11 @@ spec:
             - name: sip-udp
               containerPort: {{ .Values.sip.port }}
               protocol: UDP
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
+            {{- end }}
           livenessProbe:
             exec:
               command: ["asterisk", "-rx", "core show uptime"]
@@ -68,6 +73,16 @@ spec:
               mountPath: /etc/asterisk/extensions.conf
               subPath: extensions.conf
               readOnly: true
+            {{- if .Values.metrics.enabled }}
+            - name: config
+              mountPath: /etc/asterisk/http.conf
+              subPath: http.conf
+              readOnly: true
+            - name: config
+              mountPath: /etc/asterisk/prometheus.conf
+              subPath: prometheus.conf
+              readOnly: true
+            {{- end }}
             - name: pjsip-secret
               mountPath: /etc/asterisk/pjsip.conf
               subPath: pjsip.conf

@@ -74,6 +74,13 @@ service:
   type: ClusterIP
   port: 5060
 
+metrics:
+  enabled: true
+  port: 8088
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+
 resources:
   requests:
     cpu: 25m

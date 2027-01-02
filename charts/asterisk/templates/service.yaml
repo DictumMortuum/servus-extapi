@@ -12,6 +12,12 @@ spec:
       port: {{ .Values.service.port }}
       targetPort: sip-udp
       protocol: UDP
+    {{- if .Values.metrics.enabled }}
+    - name: metrics
+      port: {{ .Values.metrics.port }}
+      targetPort: metrics
+      protocol: TCP
+    {{- end }}
   selector:
     {{- include "asterisk.selectorLabels" . | nindent 4 }}
 {{- end }}
