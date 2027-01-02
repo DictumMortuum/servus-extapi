@@ -19,9 +19,10 @@ scrapeConfigs:
       - "sol.dictummortuum.com:9100"
       - "satellite.dictummortuum.com:9100"
       - "synology.dictummortuum.com:9100"
+      - "jupiter.dictummortuum.com:9100"
+    ephemeralTargets:
       - "machina.dictummortuum.com:9100"
       - "lux.dictummortuum.com:9100"
-      - "jupiter.dictummortuum.com:9100"
 
   - name: sol-server-temperature
     jobName: server_temperature
@@ -33,7 +34,7 @@ scrapeConfigs:
 
   - name: sol-pc-temperature
     jobName: pc_temperature
-    targets:
+    ephemeralTargets:
       - "machina.dictummortuum.com:9100"
       - "lux.dictummortuum.com:9100"
 

@@ -8,6 +8,10 @@ metrics:
   serviceMonitor:
     enabled: true
 
+networkPolicies:
+  enabled: false
+  restrictInternalTraffic: false
+
 ingress:
   enabled: true
   host: longhorn.dictummortuum.com

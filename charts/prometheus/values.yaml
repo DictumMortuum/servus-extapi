@@ -40,10 +40,37 @@ crds:
 nodeExporter:
   enabled: true
 
+# k0s runs kube-scheduler and kube-controller-manager as loopback-only host
+# processes, so disable their ServiceMonitors and Down alerts.
+kubeScheduler:
+  enabled: false
+
+kubeControllerManager:
+  enabled: false
+
+# TargetDown is replaced below with a rule that ignores ephemeral targets (e.g.
+# laptops) labeled ephemeral="true". The overcommit alerts would always fire,
+# because sol is too small to take over jupiter's pods.
+defaultRules:
+  disabled:
+    TargetDown: true
+    KubeCPUOvercommit: true
+    KubeMemoryOvercommit: true
+
 # Alerts migrated from the standalone Prometheus on sol.
 additionalPrometheusRulesMap:
   home:
     groups:
+      - name: General
+        rules:
+          - alert: TargetDown
+            expr: 100 * (count(up{ephemeral!="true"} == 0) BY (cluster, job, namespace, service) / count(up{ephemeral!="true"}) BY (cluster, job, namespace, service)) > 10
+            for: 10m
+            annotations:
+              description: '{{ printf "%.4g" $value }}% of the {{ $labels.job }}/{{ $labels.service }} targets in {{ $labels.namespace }} namespace are down.'
+              summary: One or more targets are unreachable.
+            labels:
+              severity: warning
       - name: Internet
         rules:
           - alert: PPPoEDown

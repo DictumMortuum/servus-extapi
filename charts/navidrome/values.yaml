@@ -1,0 +1,115 @@
+replicaCount: 1
+
+# The data volume is ReadWriteOnce and SQLite must not be opened by two pods.
+strategy:
+  type: Recreate
+
+image:
+  repository: docker.io/deluan/navidrome
+  pullPolicy: IfNotPresent
+  tag: "0.66.0"
+
+nameOverride: ""
+fullnameOverride: ""
+
+podSecurityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+env:
+  TZ: Europe/Athens
+  # The database stores absolute paths, so this must match the old container.
+  ND_MUSICFOLDER: /data/apps/beets
+  ND_DATAFOLDER: /mnt/data
+  ND_PORT: "4533"
+  ND_REVERSEPROXYWHITELIST: 0.0.0.0/0
+  ND_ENABLESHARING: "true"
+  ND_DEFAULTTHEME: Nord
+  ND_PROMETHEUS_ENABLED: "true"
+  ND_SCANSCHEDULE: "@every 24h"
+
+# Subsonic login for clients inside the cluster, published as the Secret
+# <fullname>-subsonic once a password is set. Navidrome keeps its users in its
+# own database, so this doesn't change the password of the account itself.
+#   sops set secrets.yaml '["navidrome"]["password"]' '"YOUR_PASSWORD"'
+subsonic:
+  username: ref+sops://secrets.yaml#/navidrome/username
+  password: ref+sops://secrets.yaml#/navidrome/password
+
+music:
+  server: 192.168.1.100
+  path: /volume1/beets
+
+# SQLite is unreliable over NFS, so the database lives on Longhorn.
+persistence:
+  enabled: true
+  storageClass: longhorn
+  accessMode: ReadWriteOnce
+  size: 2Gi
+
+service:
+  type: ClusterIP
+  port: 4533
+
+ingress:
+  enabled: true
+  className: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Music
+    gethomepage.dev/group: Media
+    gethomepage.dev/icon: navidrome
+    gethomepage.dev/name: Navidrome
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=navidrome"
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      proxy_set_header Remote-User admin;
+  tls:
+    - secretName: music-tls
+      hosts:
+        - "music.dictummortuum.com"
+  hosts:
+    - host: music.dictummortuum.com
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 1Gi
+
+livenessProbe:
+  httpGet:
+    path: /ping
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 5
+
+readinessProbe:
+  httpGet:
+    path: /ping
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+# sol is short on disk and evicts pods.
+nodeSelector:
+  kubernetes.io/hostname: jupiter
+tolerations: []
+affinity: {}

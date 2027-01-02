@@ -1,0 +1,36 @@
+{{- /*
+Homepage entries for devices that are not proxied by the cluster.
+Homepage discovers services from Ingress annotations, so each entry in
+.Values.links renders an Ingress that exists only to carry them. It has no host
+and no controller implements its class, so ingress-nginx, external-dns and
+cert-manager all ignore it, and the backend is never used.
+*/ -}}
+{{- range $name, $link := .Values.links }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ printf "link-%s" $name }}
+  labels:
+    app.kubernetes.io/name: {{ printf "link-%s" $name }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+  annotations:
+    gethomepage.dev/enabled: "true"
+    # There are no pods behind a link, so hide the pod status.
+    gethomepage.dev/external: "true"
+    gethomepage.dev/href: {{ required (printf "links.%s.href is required" $name) $link.href | quote }}
+    gethomepage.dev/name: {{ required (printf "links.%s.name is required" $name) $link.name | quote }}
+    gethomepage.dev/group: {{ required (printf "links.%s.group is required" $name) $link.group | quote }}
+    gethomepage.dev/description: {{ $link.description | default "" | quote }}
+    gethomepage.dev/icon: {{ $link.icon | default "" | quote }}
+    {{- with $link.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  ingressClassName: homepage-link
+  defaultBackend:
+    service:
+      name: unused
+      port:
+        number: 80
+{{- end }}

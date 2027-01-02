@@ -1,0 +1,84 @@
+replicaCount: 1
+
+strategy:
+  type: Recreate
+
+image:
+  repository: ghcr.io/music-assistant/server
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Required for mDNS/UPnP discovery of LAN players (e.g. WiiM Pro Plus)
+# and for players to pull audio streams on port 8097.
+hostNetwork: true
+dnsPolicy: ClusterFirstWithHostNet
+
+env:
+  TZ: "Europe/Athens"
+  LOG_LEVEL: "info"
+
+service:
+  type: ClusterIP
+  port: 8095
+  streamPort: 8097
+
+ingress:
+  enabled: true
+  className: nginx-internal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Music Automation
+    gethomepage.dev/group: Media
+    gethomepage.dev/icon: music-assistant
+    gethomepage.dev/name: Music Assistant
+    gethomepage.dev/pod-selector: "app.kubernetes.io/name=music-assistant"
+  tls:
+    - secretName: music-assistant-tls
+      hosts:
+        - "ma.dictummortuum.com"
+  hosts:
+    - host: ma.dictummortuum.com
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+
+persistence:
+  enabled: true
+  storageClass: longhorn
+  accessMode: ReadWriteOnce
+  size: 2Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 2Gi
+
+livenessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 5
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 15
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -34,6 +34,6 @@ releases:
   - name: blackbox-exporter
     chart: prometheus-community/prometheus-blackbox-exporter
     namespace: prometheus-system
-    version: 12.1.1
+    version: 13.0.1
     values:
       - ./charts/blackbox-exporter/values.yaml

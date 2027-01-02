@@ -11,8 +11,18 @@ spec:
   jobName: {{ .jobName }}
   scrapeInterval: {{ .scrapeInterval | default $.Values.scrapeInterval }}
   staticConfigs:
+    {{- if .targets }}
     - targets:
       {{- range .targets }}
         - {{ . | quote }}
       {{- end }}
+    {{- end }}
+    {{- if .ephemeralTargets }}
+    - targets:
+      {{- range .ephemeralTargets }}
+        - {{ . | quote }}
+      {{- end }}
+      labels:
+        ephemeral: "true"
+    {{- end }}
 {{- end }}

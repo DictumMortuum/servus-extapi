@@ -67,6 +67,7 @@ releases:
 
   - name: homepage
     chart: jameswynn/homepage
+    version: 2.1.0
     values:
       - ./charts/homepage/values.yaml
 
@@ -78,6 +79,7 @@ releases:
 
   - name: linkding
     chart: pascaliske/linkding
+    version: 3.0.0
     values:
       - ./charts/linkding/values.yaml
 
@@ -129,7 +131,7 @@ releases:
 
   - name: zot
     chart: project-zot/zot
-    version: 0.2.2
+    version: 0.2.3
     values:
       - ./charts/zot/values.yaml
 
@@ -147,3 +149,13 @@ releases:
     chart: ./charts/db-backup
     values:
       - ./charts/db-backup/values.yaml
+
+  - name: navidrome
+    chart: ./charts/navidrome
+    values:
+      - ./charts/navidrome/values.yaml
+
+  - name: music-assistant
+    chart: ./charts/music-assistant
+    values:
+      - ./charts/music-assistant/values.yaml

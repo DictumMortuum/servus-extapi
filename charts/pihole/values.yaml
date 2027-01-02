@@ -1,6 +1,10 @@
 persistentVolumeClaim:
   enabled: true
 
+# Always run on jupiter; sol runs its own Pi-hole.
+nodeSelector:
+  kubernetes.io/hostname: jupiter
+
 serviceWeb:
   loadBalancerIP: 192.168.1.250
   annotations:
@@ -29,6 +33,13 @@ ingress:
     secretName: pihole-tls
   hosts:
   - "dns3.dictummortuum.com"
+
+# LAN hosts that have no ingress, so external-dns doesn't create them. Keep in
+# sync with the Pi-hole on sol: CoreDNS spreads its queries over both.
+dnsmasq:
+  additionalHostsEntries:
+    - 192.168.1.100 synology.dictummortuum.com
+    - 192.168.1.2 jupiter.dictummortuum.com
 
 doh:
   enabled: true

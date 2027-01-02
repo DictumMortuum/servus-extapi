@@ -43,27 +43,18 @@ proxyDefaults:
 #     className:   defaults to proxyDefaults.className
 #     annotations: merged over proxyDefaults.annotations
 proxies:
-  navidrome:
-    host: music.dictummortuum.com
-    upstream: synology
-    port: 4533
-    tlsSecret: music-tls
-    annotations:
-      gethomepage.dev/enabled: "true"
-      gethomepage.dev/description: Music
-      gethomepage.dev/group: Media
-      gethomepage.dev/icon: navidrome
-      gethomepage.dev/name: Navidrome
-      gethomepage.dev/pod-selector: ""
-      nginx.ingress.kubernetes.io/configuration-snippet: |
-        proxy_set_header Remote-User admin;
-
-  # The homepage entry is defined in charts/homepage/values.yaml.
   plex:
     host: plex.dictummortuum.com
     upstream: synology
     port: 32400
     annotations:
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/external: "true"
+      gethomepage.dev/description: Streaming
+      gethomepage.dev/group: Media
+      gethomepage.dev/icon: plex.svg
+      gethomepage.dev/name: Plex
+      gethomepage.dev/href: "https://plex.dictummortuum.com/web/index.html#!/media/a46300ed136b86cef11b73b12817e6bd4fc04a71/com.plexapp.plugins.library?source=2"
       # Allow phone camera uploads, stream without buffering and survive long pauses.
       nginx.ingress.kubernetes.io/proxy-body-size: "100m"
       nginx.ingress.kubernetes.io/proxy-buffering: "off"
@@ -95,3 +86,42 @@ proxies:
     host: dns.dictummortuum.com
     upstream: sol
     port: 8080
+    annotations:
+      gethomepage.dev/enabled: "true"
+      gethomepage.dev/external: "true"
+      gethomepage.dev/description: DNS
+      gethomepage.dev/group: Tech
+      gethomepage.dev/icon: pi-hole.svg
+      gethomepage.dev/name: Pihole1
+      gethomepage.dev/href: https://dns.dictummortuum.com/admin/
+
+# Homepage entries for devices that are not proxied by the cluster. These don't
+# create DNS records, certificates or nginx routes.
+#   <name>:
+#     href:        link target (required)
+#     name:        display name (required)
+#     group:       homepage group (required)
+#     description: optional
+#     icon:        optional
+#     annotations: extra gethomepage.dev annotations, e.g. for widgets
+links:
+  # Not proxied: synology.dictummortuum.com must keep resolving to the NAS,
+  # because prometheus scrapes its node exporter through that name.
+  synology:
+    href: https://synology.dictummortuum.com
+    name: Synology
+    group: Applications
+    description: NAS
+    icon: synology.svg
+  brother:
+    href: http://192.168.1.105/general/status.html
+    name: Brother
+    group: Applications
+    description: Printer
+    icon: brother.svg
+  ubiquiti:
+    href: https://192.168.1.1
+    name: Ubiquiti
+    group: Tech
+    description: Router
+    icon: ubiquiti.svg

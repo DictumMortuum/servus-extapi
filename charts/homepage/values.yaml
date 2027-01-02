@@ -14,32 +14,10 @@ config:
         style: row
         columns: 4
 
-  services:
-    - Media:
-      - Plex:
-          icon: plex.svg
-          href: https://plex.dictummortuum.com/web/index.html#!/media/a46300ed136b86cef11b73b12817e6bd4fc04a71/com.plexapp.plugins.library?source=2
-          description: Streaming
-
-    - Applications:
-      - Synology:
-          icon: synology.svg
-          href: https://synology.dictummortuum.com
-          description: NAS
-      - Brother:
-          icon: brother.svg
-          href: http://typographus.dictummortuum.com/general/status.html
-          description: Printer
-
-    - Tech:
-      - Pihole1:
-          icon: pi-hole.svg
-          href: https://dns.dictummortuum.com
-          description: DNS
-      - Ubiquiti:
-          icon: ubiquiti.svg
-          href: https://router.dictummortuum.com
-          description: Router
+  # Services are discovered from the gethomepage.dev annotations on ingresses.
+  # Devices outside the cluster are defined in charts/default-ingress/values.yaml.
+  # Keep this empty list, otherwise the chart renders its example services.
+  services: []
 
   bookmarks:
     - Social:

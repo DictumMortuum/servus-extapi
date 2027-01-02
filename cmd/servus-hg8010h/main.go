@@ -1,9 +1,13 @@
 package main
 
 import (
+	"errors"
+	"io"
 	"log"
 	"regexp"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/DictumMortuum/servus-extapi/pkg/config"
 	"github.com/DictumMortuum/servus-extapi/pkg/middleware"
@@ -18,6 +22,12 @@ import (
 // https://hack-gpon.org/ont-huawei-hg8010h/
 // https://nova.gr/upload/editor/pdf-documents/diepafes/byod-final-_13-2.pdf
 
+const (
+	prompt        = "WAP>"
+	readTimeout   = 20 * time.Second
+	logoutTimeout = 3 * time.Second
+)
+
 var (
 	re_rx_power         = regexp.MustCompile(`RxPower\s+:\s+([\-\.\d]+) \(dBm\)`)
 	re_tx_power         = regexp.MustCompile(`TxPower\s+:\s+([\-\.\d]+) \(dBm\)`)
@@ -27,17 +37,60 @@ var (
 	re_rx_oversize      = regexp.MustCompile(`Rx oversize\s+:\s+(\d+)`)
 )
 
+// command runs a command on the ONT and returns its output, up to the next prompt.
+func command(t *tl.Conn, cmd string) (string, error) {
+	err := telnet.Sendln(t, cmd)
+	if err != nil {
+		return "", err
+	}
+
+	err = t.SetReadDeadline(time.Now().Add(readTimeout))
+	if err != nil {
+		return "", err
+	}
+
+	data, err := t.ReadBytes('>')
+	if err != nil {
+		return "", err
+	}
+
+	return string(data), nil
+}
+
+// logout ends the session on the ONT. Closing the connection without it may
+// leave sessions behind, and the ONT has very limited resources.
+func logout(t *tl.Conn) {
+	for _, cmd := range []string{"quit", "logout"} {
+		err := telnet.Sendln(t, cmd)
+		if err != nil {
+			return
+		}
+
+		err = t.SetReadDeadline(time.Now().Add(logoutTimeout))
+		if err != nil {
+			return
+		}
+
+		// A new prompt means that the command was not accepted.
+		err = t.SkipUntil(prompt)
+		if errors.Is(err, io.EOF) || errors.Is(err, syscall.ECONNRESET) {
+			return
+		}
+	}
+
+	log.Println("the ONT did not end the session after logging out")
+}
+
 func parseStats(host, user, password string) (*model.Ont, error) {
 	var stats model.Ont
 
-	t, err := tl.Dial("tcp", host)
+	t, err := tl.DialTimeout("tcp", host, readTimeout)
 	if err != nil {
 		return nil, err
 	}
 	defer t.Close()
 
 	t.SetUnixWriteMode(true)
-	var data []byte
 
 	err = telnet.Expect(t, "Login:")
 	if err != nil {
@@ -59,38 +112,25 @@ func parseStats(host, user, password string) (*model.Ont, error) {
 		return nil, err
 	}
 
-	err = telnet.Expect(t, "WAP>")
+	err = telnet.Expect(t, prompt)
 	if err != nil {
 		return nil, err
 	}
+	defer logout(t)
 
-	err = telnet.Sendln(t, "display onu info")
+	raw, err := command(t, "display onu info")
 	if err != nil {
 		return nil, err
 	}
-
-	data, err = t.ReadBytes('>')
-	if err != nil {
-		return nil, err
-	}
-
-	raw := string(data)
 
 	// TODO: need to parse On Line: 0 Days 3 Hour 17 Min 24 Sec to unix timestamp
 	stats.Uptime = 0
 	stats.Status = strings.Contains(raw, "status:O5")
 
-	err = telnet.Sendln(t, "display optic")
+	raw, err = command(t, "display optic")
 	if err != nil {
 		return nil, err
 	}
-
-	data, err = t.ReadBytes('>')
-	if err != nil {
-		return nil, err
-	}
-
-	raw = string(data)
 
 	refs := re_rx_power.FindAllStringSubmatch(raw, -1)
 	if len(refs) > 0 {
@@ -104,17 +144,10 @@ func parseStats(host, user, password string) (*model.Ont, error) {
 		stats.TxPower = util.Atof(match[1])
 	}
 
-	err = telnet.Sendln(t, "display pon statistics")
+	raw, err = command(t, "display pon statistics")
 	if err != nil {
 		return nil, err
 	}
-
-	data, err = t.ReadBytes('>')
-	if err != nil {
-		return nil, err
-	}
-
-	raw = string(data)
 
 	refs = re_dropped.FindAllStringSubmatch(raw, -1)
 	if len(refs) > 0 {
@@ -143,18 +176,18 @@ func parseStats(host, user, password string) (*model.Ont, error) {
 	return &stats, nil
 }
 
-func getStats() ([]string, error) {
+func getStats() (*model.Ont, error) {
 	s, err := parseStats(config.Cfg.ServusHost+":23", config.Cfg.ServusUser, config.Cfg.ServusPass)
 	if err != nil {
 		return nil, err
 	}
 	s.Host = config.Cfg.ServusHost
-	return s.Strings(), nil
+	return s, nil
 }
 
 func Version(c *gin.Context) {
 	rs := map[string]any{
-		"version": "v0.0.2",
+		"version": "v0.0.3",
 	}
 	c.AbortWithStatusJSON(200, rs)
 }
@@ -165,9 +198,12 @@ func main() {
 		log.Fatal(err)
 	}
 
+	p := newPoller(getStats)
+	go p.run()
+
 	r := middleware.NewRouter()
 	r.GET("/version", Version)
-	r.GET("/metrics", gin.WrapF(prometheus.Metrics(getStats)))
+	r.GET("/metrics", gin.WrapF(prometheus.Metrics(p.metrics)))
 	r.GET("/readiness", gin.WrapF(prometheus.ReadinessHandler()))
 	r.GET("/liveness", gin.WrapF(prometheus.LivenessHandler()))
 	log.Fatal(r.Run(":8080"))

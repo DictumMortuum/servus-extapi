@@ -14,7 +14,7 @@ releases:
   - name: longhorn
     chart: longhorn/longhorn
     namespace: longhorn-system
-    version: 1.12.1
+    version: 1.13.1
     values:
       - ./charts/longhorn/values.yaml
 
@@ -28,7 +28,7 @@ releases:
   - name: prometheus-stack
     chart: prometheus-community/kube-prometheus-stack
     namespace: prometheus-system
-    version: 96.9.4
+    version: 97.3.1
     values:
       - ./charts/prometheus/values.yaml
 
